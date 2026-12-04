@@ -59,6 +59,10 @@ export class Proposal {
   @Column('text', { array: true, default: () => "'{}'" })
   diet_tags!: string[];
 
+  // same values as the activity preferences (culture, nature...)
+  @Column('text', { array: true, default: () => "'{}'" })
+  activity_tags!: string[];
+
   @CreateDateColumn()
   createdAt!: Date;
 }

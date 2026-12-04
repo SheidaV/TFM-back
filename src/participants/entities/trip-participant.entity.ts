@@ -1,4 +1,5 @@
 import {
+  Column,
   CreateDateColumn,
   Entity,
   JoinColumn,
@@ -28,6 +29,10 @@ export class TripParticipant {
   @ManyToOne(() => Role)
   @JoinColumn({ name: 'role_id' })
   role!: Role;
+
+  // granted by the owner, who can always edit
+  @Column({ default: false })
+  can_edit_itinerary!: boolean;
 
   @CreateDateColumn()
   createdAt!: Date;

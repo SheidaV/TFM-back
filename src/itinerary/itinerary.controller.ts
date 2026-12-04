@@ -49,15 +49,21 @@ export class ItineraryController {
 
   @Post()
   @ApiOperation({
-    summary: 'Añadir una propuesta aceptada (solo el organizador)',
+    summary:
+      'Añadir una propuesta aceptada (organizador o participante con permiso)',
   })
   @ApiOkResponse({ type: ItineraryDto })
   @ApiBadRequestResponse({
     description:
       'Fecha fuera del viaje, horas incorrectas, solapamiento o propuesta no aceptada',
   })
-  @ApiForbiddenResponse({ description: 'No soy el organizador' })
-  @ApiConflictResponse({ description: 'La propuesta ya está en el itinerario' })
+  @ApiForbiddenResponse({
+    description: 'Sin permiso para editar el itinerario',
+  })
+  @ApiConflictResponse({
+    description:
+      'La propuesta ya está en el itinerario o se solapa con otra actividad',
+  })
   add(
     @Param('tripId', ParseUUIDPipe) tripId: string,
     @Body() dto: CreateItineraryItemDto,
@@ -72,7 +78,9 @@ export class ItineraryController {
   @ApiBadRequestResponse({
     description: 'Fecha fuera del viaje, horas incorrectas o solapamiento',
   })
-  @ApiForbiddenResponse({ description: 'No soy el organizador' })
+  @ApiForbiddenResponse({
+    description: 'Sin permiso para editar el itinerario',
+  })
   update(
     @Param('tripId', ParseUUIDPipe) tripId: string,
     @Param('itemId', ParseUUIDPipe) itemId: string,
@@ -85,7 +93,9 @@ export class ItineraryController {
   @Delete(':itemId')
   @ApiOperation({ summary: 'Retirar una actividad del itinerario' })
   @ApiOkResponse({ type: ItineraryDto })
-  @ApiForbiddenResponse({ description: 'No soy el organizador' })
+  @ApiForbiddenResponse({
+    description: 'Sin permiso para editar el itinerario',
+  })
   remove(
     @Param('tripId', ParseUUIDPipe) tripId: string,
     @Param('itemId', ParseUUIDPipe) itemId: string,

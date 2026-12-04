@@ -48,7 +48,7 @@ export class ItineraryDayDto {
 }
 
 export class ItineraryDto {
-  @ApiProperty({ description: 'Only the trip owner can edit' })
+  @ApiProperty({ description: 'Owner, or participant with can_edit_itinerary' })
   can_edit!: boolean;
 
   @ApiProperty({ type: [ItineraryDayDto] })

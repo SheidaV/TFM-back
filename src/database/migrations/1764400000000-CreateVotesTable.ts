@@ -9,7 +9,7 @@ export class CreateVotesTable1764400000000 implements MigrationInterface {
   name = 'CreateVotesTable1764400000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    // primary key (proposal_id, user_id): one vote per person and proposal
+    // one vote per person and proposal
     await queryRunner.createTable(
       new Table({
         name: 'votes',

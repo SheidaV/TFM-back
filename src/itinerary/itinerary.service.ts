@@ -5,6 +5,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ROLE_OWNER } from '../participants/entities/role.entity.js';
+import { ParticipantsService } from '../participants/participants.service.js';
 import { ProposalDto } from '../proposals/dto/proposal.dto.js';
 import { ProposalsService } from '../proposals/proposals.service.js';
 import { TripDto } from '../trips/dto/trip.dto.js';
@@ -32,15 +34,17 @@ export class ItineraryService {
     private readonly itineraryRepository: ItineraryRepository,
     private readonly tripsService: TripsService,
     private readonly proposalsService: ProposalsService,
+    private readonly participantsService: ParticipantsService,
   ) {}
 
   async get(tripId: string, userId: string): Promise<ItineraryDto> {
     const trip = await this.tripsService.findOne(tripId, userId);
-    const [days, proposals] = await Promise.all([
+    const [days, proposals, canEdit] = await Promise.all([
       this.itineraryRepository.findDays(tripId),
       this.proposalsService.findAll(tripId, userId),
+      this.canEdit(tripId, userId),
     ]);
-    return this.toDto(trip, days, proposals);
+    return this.toDto(trip, days, proposals, canEdit);
   }
 
   async add(
@@ -142,12 +146,21 @@ export class ItineraryService {
     userId: string,
   ): Promise<TripDto> {
     const trip = await this.tripsService.findOne(tripId, userId);
-    if (trip.role !== 'owner') {
+    if (!(await this.canEdit(tripId, userId))) {
       throw new ForbiddenException(
-        'Solo el organizador puede editar el itinerario',
+        'Solo el organizador y quien tenga permiso pueden editar el itinerario',
       );
     }
     return trip;
+  }
+
+  // owner, or participant with can_edit_itinerary
+  private async canEdit(tripId: string, userId: string): Promise<boolean> {
+    const membership = await this.participantsService.getMembership(
+      tripId,
+      userId,
+    );
+    return membership.role.id === ROLE_OWNER || membership.can_edit_itinerary;
   }
 
   private async scheduled(tripId: string): Promise<ScheduledItem[]> {
@@ -168,6 +181,7 @@ export class ItineraryService {
     trip: TripDto,
     days: ItineraryDay[],
     proposals: ProposalDto[],
+    canEdit: boolean,
   ): ItineraryDto {
     const byId = new Map(proposals.map((p) => [p.id, p]));
     const scheduledIds = new Set(
@@ -201,7 +215,7 @@ export class ItineraryService {
     });
 
     return {
-      can_edit: trip.role === 'owner',
+      can_edit: canEdit,
       days: result,
       available: proposals
         .filter((p) => p.status === 'accepted' && !scheduledIds.has(p.id))

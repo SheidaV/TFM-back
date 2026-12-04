@@ -17,5 +17,8 @@ export class ParticipantDto {
   role!: string;
 
   @ApiProperty()
+  can_edit_itinerary!: boolean;
+
+  @ApiProperty()
   joined_at!: Date;
 }

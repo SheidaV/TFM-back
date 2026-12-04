@@ -35,6 +35,18 @@ export class ParticipantsRepository {
     return (await this.findOne(tripId, userId))!;
   }
 
+  async setCanEditItinerary(
+    tripId: string,
+    userId: string,
+    canEdit: boolean,
+  ): Promise<TripParticipant> {
+    await this.repository.update(
+      { trip_id: tripId, user_id: userId },
+      { can_edit_itinerary: canEdit },
+    );
+    return (await this.findOne(tripId, userId))!;
+  }
+
   async remove(tripId: string, userId: string): Promise<void> {
     await this.repository.delete({ trip_id: tripId, user_id: userId });
   }

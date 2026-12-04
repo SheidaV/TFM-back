@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   Param,
+  Patch,
   ParseUUIDPipe,
   Post,
   Req,
@@ -27,6 +28,7 @@ import {
 import { UserDto } from '../users/dto/user.dto.js';
 import { InviteParticipantDto } from './dto/invite-participant.dto.js';
 import { ParticipantDto } from './dto/participant.dto.js';
+import { UpdateParticipantDto } from './dto/update-participant.dto.js';
 import { ParticipantsService } from './participants.service.js';
 
 @ApiTags('Participants')
@@ -61,6 +63,28 @@ export class ParticipantsController {
     @Req() req: { user: UserDto },
   ): Promise<ParticipantDto> {
     return this.participantsService.invite(tripId, dto.identifier, req.user.id);
+  }
+
+  @Patch(':userId')
+  @ApiOperation({
+    summary:
+      'Conceder o retirar el permiso de edición del itinerario (solo el propietario)',
+  })
+  @ApiOkResponse({ type: ParticipantDto })
+  @ApiBadRequestResponse({ description: 'El propietario siempre puede editar' })
+  @ApiForbiddenResponse({ description: 'No soy el propietario' })
+  update(
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() dto: UpdateParticipantDto,
+    @Req() req: { user: UserDto },
+  ): Promise<ParticipantDto> {
+    return this.participantsService.update(
+      tripId,
+      userId,
+      dto.can_edit_itinerary,
+      req.user.id,
+    );
   }
 
   @Delete(':userId')

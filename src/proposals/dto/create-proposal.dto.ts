@@ -12,7 +12,10 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-import { FOOD_OPTIONS } from '../../preferences/preference-options.js';
+import {
+  ACTIVITY_OPTIONS,
+  FOOD_OPTIONS,
+} from '../../preferences/preference-options.js';
 import { PROPOSAL_TYPES } from '../entities/proposal.entity.js';
 
 export class CreateProposalDto {
@@ -67,4 +70,15 @@ export class CreateProposalDto {
   @ArrayUnique()
   @IsIn(FOOD_OPTIONS, { each: true })
   diet_tags?: string[];
+
+  @ApiPropertyOptional({
+    enum: ACTIVITY_OPTIONS,
+    isArray: true,
+    example: ['culture'],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsIn(ACTIVITY_OPTIONS, { each: true })
+  activity_tags?: string[];
 }

@@ -23,6 +23,7 @@ export class ProposalMapper {
       location_lat: proposal.location_lat,
       location_lon: proposal.location_lon,
       diet_tags: proposal.diet_tags,
+      activity_tags: proposal.activity_tags,
       created_by: {
         id: proposal.creator.id,
         name: proposal.creator.name,
@@ -54,6 +55,7 @@ export class ProposalMapper {
       location_lon: dto.location_lon ?? null,
       // diet tags for restaurants
       diet_tags: type === 'restaurant' ? (dto.diet_tags ?? []) : [],
+      activity_tags: dto.activity_tags ?? [],
     };
   }
 }

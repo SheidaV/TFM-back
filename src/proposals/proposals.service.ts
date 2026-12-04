@@ -27,17 +27,21 @@ interface TripContext {
   votes: Vote[];
 }
 
-// accepted with more than half of the group in favour,
-// rejected when that majority can no longer be reached
+export const ACCEPTANCE_AVERAGE = 3.5;
+
+// accepted: half voted and mean >= 3.5; rejected: all voted, lower mean
 export function proposalStatus(
-  votesFor: number,
-  votesAgainst: number,
+  average: number | null,
+  votesCount: number,
   participants: number,
 ): ProposalStatus {
-  if (votesFor > participants / 2) {
+  if (average === null) {
+    return 'pending';
+  }
+  if (votesCount >= participants / 2 && average >= ACCEPTANCE_AVERAGE) {
     return 'accepted';
   }
-  if (votesAgainst >= participants / 2) {
+  if (votesCount >= participants) {
     return 'rejected';
   }
   return 'pending';
@@ -138,15 +142,18 @@ export class ProposalsService {
 
   private votesOf(proposal: Proposal, context: TripContext): ProposalVotes {
     const votes = context.votes.filter((v) => v.proposal_id === proposal.id);
-    const votesFor = votes.filter((v) => v.value === 1).length;
-    const votesAgainst = votes.filter((v) => v.value === -1).length;
+    const average = votes.length
+      ? Math.round(
+          (votes.reduce((sum, v) => sum + v.value, 0) / votes.length) * 10,
+        ) / 10
+      : null;
     const mine = votes.find((v) => v.user_id === context.membership.user_id);
 
     return {
-      votes_for: votesFor,
-      votes_against: votesAgainst,
+      votes_count: votes.length,
+      average,
       my_vote: mine?.value ?? null,
-      status: proposalStatus(votesFor, votesAgainst, context.participants),
+      status: proposalStatus(average, votes.length, context.participants),
     };
   }
 

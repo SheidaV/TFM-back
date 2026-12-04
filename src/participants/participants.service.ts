@@ -49,6 +49,38 @@ export class ParticipantsService {
     return ParticipantMapper.toDto(participant);
   }
 
+  async update(
+    tripId: string,
+    targetUserId: string,
+    canEdit: boolean,
+    userId: string,
+  ): Promise<ParticipantDto> {
+    const membership = await this.getMembership(tripId, userId);
+    if (membership.role.id !== ROLE_OWNER) {
+      throw new ForbiddenException(
+        'Solo el propietario puede cambiar los permisos',
+      );
+    }
+    const target = await this.participantsRepository.findOne(
+      tripId,
+      targetUserId,
+    );
+    if (!target) {
+      throw new NotFoundException('Esa persona no está en el viaje');
+    }
+    if (target.role.id === ROLE_OWNER) {
+      throw new BadRequestException(
+        'El propietario siempre puede editar el itinerario',
+      );
+    }
+    const updated = await this.participantsRepository.setCanEditItinerary(
+      tripId,
+      targetUserId,
+      canEdit,
+    );
+    return ParticipantMapper.toDto(updated);
+  }
+
   // owner removes someone, or a participant leaves the trip
   async remove(
     tripId: string,

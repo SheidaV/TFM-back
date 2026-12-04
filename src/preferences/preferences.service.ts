@@ -44,6 +44,12 @@ export class PreferencesService {
     return this.toDto(preference);
   }
 
+  // activities of each person who has indicated some
+  async activityLists(tripId: string): Promise<string[][]> {
+    const preferences = await this.preferencesRepository.findByTrip(tripId);
+    return preferences.map((p) => p.activities).filter((a) => a.length > 0);
+  }
+
   async foodCounts(tripId: string): Promise<Record<string, number>> {
     const preferences = await this.preferencesRepository.findByTrip(tripId);
     return this.countTags(preferences.map((p) => p.food));

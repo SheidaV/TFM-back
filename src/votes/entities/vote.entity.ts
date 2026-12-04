@@ -6,8 +6,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-// trip_id is not in the PEC2 model: it lets the database delete
-// the votes of someone who leaves the trip
+// trip_id lets the db delete the votes of someone who leaves the trip
 @Entity('votes')
 export class Vote {
   @PrimaryColumn('uuid')
@@ -19,7 +18,7 @@ export class Vote {
   @Column('uuid')
   trip_id!: string;
 
-  // 1 = in favour, -1 = against
+  // 1 against, 3 neutral, 5 in favour
   @Column('smallint')
   value!: number;
 

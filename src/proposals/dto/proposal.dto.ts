@@ -3,8 +3,8 @@ import { ApiProperty } from '@nestjs/swagger';
 export type ProposalStatus = 'accepted' | 'rejected' | 'pending';
 
 export interface ProposalVotes {
-  votes_for: number;
-  votes_against: number;
+  votes_count: number;
+  average: number | null;
   my_vote: number | null;
   status: ProposalStatus;
 }
@@ -62,6 +62,9 @@ export class ProposalDto {
   @ApiProperty({ type: [String] })
   diet_tags!: string[];
 
+  @ApiProperty({ type: [String] })
+  activity_tags!: string[];
+
   @ApiProperty({ type: ProposalCreatorDto })
   created_by!: ProposalCreatorDto;
 
@@ -75,12 +78,17 @@ export class ProposalDto {
   incompatible_diets!: IncompatibleDietDto[];
 
   @ApiProperty()
-  votes_for!: number;
+  votes_count!: number;
 
-  @ApiProperty()
-  votes_against!: number;
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    example: 4.3,
+    description: 'Mean from 1 to 5',
+  })
+  average!: number | null;
 
-  @ApiProperty({ nullable: true, enum: [1, -1], type: Number })
+  @ApiProperty({ nullable: true, enum: [1, 3, 5], type: Number })
   my_vote!: number | null;
 
   @ApiProperty({ enum: ['accepted', 'rejected', 'pending'] })

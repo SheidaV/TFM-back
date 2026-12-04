@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 
 export interface Slot {
   date: string;
@@ -6,8 +6,7 @@ export interface Slot {
   end_time: string;
 }
 
-// date inside the trip, end after start and no overlap with the other
-// activities of the same day (CU10, figure 4 of the PEC2)
+// CU10 checks: date in the trip, end after start, no overlap
 export function checkSlot(
   slot: Slot,
   trip: { start_date: string; end_date: string },
@@ -30,7 +29,7 @@ export function checkSlot(
       o.start_time < slot.end_time,
   );
   if (overlap) {
-    throw new BadRequestException(
+    throw new ConflictException(
       `Se solapa con otra actividad de ese día (${overlap.start_time}–${overlap.end_time})`,
     );
   }
