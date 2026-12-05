@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -57,11 +56,6 @@ export class ItineraryService {
     const proposal = proposals.find((p) => p.id === dto.proposal_id);
     if (!proposal) {
       throw new NotFoundException('Propuesta no encontrada');
-    }
-    if (proposal.status !== 'accepted') {
-      throw new BadRequestException(
-        'Solo se pueden añadir propuestas aceptadas por el grupo',
-      );
     }
 
     const scheduled = await this.scheduled(tripId);
@@ -218,7 +212,8 @@ export class ItineraryService {
       can_edit: canEdit,
       days: result,
       available: proposals
-        .filter((p) => p.status === 'accepted' && !scheduledIds.has(p.id))
+        .filter((p) => !scheduledIds.has(p.id))
+        .sort((a, b) => (b.average ?? 0) - (a.average ?? 0))
         .map((p) => this.toProposal(p)),
     };
   }
@@ -230,7 +225,8 @@ export class ItineraryService {
       type: p.type,
       location: p.location,
       cost: p.cost,
-      status: p.status,
+      average: p.average,
+      votes_count: p.votes_count,
     };
   }
 

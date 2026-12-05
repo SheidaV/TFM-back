@@ -8,6 +8,7 @@ const proposal: ScoreInput = {
   type: 'activity',
   average: null,
   votes_count: 0,
+  divided: false,
   activity_tags: [],
   incompatible_diets: [],
   cost: null,
@@ -15,35 +16,25 @@ const proposal: ScoreInput = {
 const context: ScoreContext = { activityLists: [], dailyBudget: 100 };
 
 describe('scoreProposal', () => {
-  it('without data for any criterion there is no score', () => {
-    expect(scoreProposal(proposal, context).score).toBeNull();
-  });
-
   it('criteria without data are left out and their weight is shared', () => {
-    // only votes have data: everyone gave 5 stars
-    const result = scoreProposal(
-      { ...proposal, average: 5, votes_count: 3 },
-      context,
-    );
-    expect(result.score).toBe(100);
+    expect(scoreProposal(proposal, context).score).toBeNull();
+    expect(
+      scoreProposal({ ...proposal, average: 5, votes_count: 3 }, context).score,
+    ).toBe(100);
   });
 
-  it('a restaurant not suitable for someone loses 15 points per person', () => {
-    const restaurant = {
-      ...proposal,
-      type: 'restaurant',
-      average: 5,
-      votes_count: 3,
-    };
-    const ok = scoreProposal(restaurant, context);
-    const notOk = scoreProposal(
+  it('a restaurant without information for a restriction is never compatible, even with top votes', () => {
+    const result = scoreProposal(
       {
-        ...restaurant,
-        incompatible_diets: [{ tag: 'gluten_free', people: 2 }],
+        ...proposal,
+        type: 'restaurant',
+        average: 5,
+        votes_count: 4,
+        incompatible_diets: [{ tag: 'gluten_free', people: 1 }],
       },
       context,
     );
-    expect(ok.score! - notOk.score!).toBe(30);
-    expect(notOk.penalty).toBe(30);
+    expect(result.compatible).toBe(false);
+    expect(result.warning).toContain('Contacta con el establecimiento');
   });
 });

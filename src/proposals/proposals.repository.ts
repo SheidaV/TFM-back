@@ -41,6 +41,11 @@ export class ProposalsRepository {
     return (await this.findOne(proposal.trip_id, proposal.id))!;
   }
 
+  async update(proposal: Proposal, data: Partial<Proposal>): Promise<Proposal> {
+    await this.repository.update(proposal.id, data);
+    return (await this.findOne(proposal.trip_id, proposal.id))!;
+  }
+
   async delete(id: string): Promise<void> {
     await this.repository.delete(id);
   }

@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import {
   ApiBadRequestResponse,
@@ -11,6 +19,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { CreateUserDto } from './dto/create-user.dto.js';
+import { UpdateUserDto } from './dto/update-user.dto.js';
 import { UserDto } from './dto/user.dto.js';
 import { ExistUserAliasPipe } from './pipes/exist-user-alias.pipe.js';
 import { ExistUserEmailPipe } from './pipes/exist-user-email.pipe.js';
@@ -40,5 +49,23 @@ export class UsersController {
   @ApiUnauthorizedResponse({ description: 'Token ausente o inválido' })
   getMe(@Req() req: { user: UserDto }): UserDto {
     return req.user;
+  }
+
+  @Patch('me')
+  @UseGuards(AuthGuard('jwt'))
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Editar mi perfil (la contraseña solo cambia si se envía)',
+  })
+  @ApiOkResponse({ type: UserDto })
+  @ApiBadRequestResponse({ description: 'Error de validación' })
+  @ApiConflictResponse({
+    description: 'El alias o el correo ya los usa otra persona',
+  })
+  updateMe(
+    @Body() dto: UpdateUserDto,
+    @Req() req: { user: UserDto },
+  ): Promise<UserDto> {
+    return this.usersService.updateProfile(req.user.id, dto);
   }
 }

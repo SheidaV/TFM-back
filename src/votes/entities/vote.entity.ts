@@ -18,7 +18,7 @@ export class Vote {
   @Column('uuid')
   trip_id!: string;
 
-  // 1 against, 3 neutral, 5 in favour
+  // from 1 to 5, 3 is neutral
   @Column('smallint')
   value!: number;
 

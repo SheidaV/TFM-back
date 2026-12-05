@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CriterionDto {
-  @ApiProperty({ enum: ['votes', 'interests', 'budget', 'diet'] })
+  @ApiProperty({ enum: ['votes', 'interests', 'budget'] })
   key!: string;
 
   @ApiProperty({ example: 0.4 })
@@ -10,7 +10,7 @@ export class CriterionDto {
   @ApiProperty({
     nullable: true,
     type: Number,
-    description: '0-1 (diet: points subtracted), null = no data',
+    description: '0-1, null = no data',
   })
   value!: number | null;
 
@@ -28,9 +28,6 @@ export class RecommendationDto {
   @ApiProperty({ example: 'restaurant' })
   type!: string;
 
-  @ApiProperty({ example: 'accepted' })
-  status!: string;
-
   @ApiProperty({
     example: 78,
     nullable: true,
@@ -40,10 +37,13 @@ export class RecommendationDto {
   score!: number | null;
 
   @ApiProperty({
-    example: 15,
-    description: 'Points subtracted for diet restrictions',
+    description:
+      'False if the restaurant may not suit a diet restriction of the group',
   })
-  penalty!: number;
+  compatible!: boolean;
+
+  @ApiProperty({ nullable: true, type: String })
+  warning!: string | null;
 
   @ApiProperty({ type: [CriterionDto] })
   criteria!: CriterionDto[];

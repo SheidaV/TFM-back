@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   Param,
+  Patch,
   ParseUUIDPipe,
   Post,
   Req,
@@ -25,6 +26,7 @@ import {
 } from '@nestjs/swagger';
 import { UserDto } from '../users/dto/user.dto.js';
 import { CreateProposalDto } from './dto/create-proposal.dto.js';
+import { UpdateProposalDto } from './dto/update-proposal.dto.js';
 import { ProposalDto } from './dto/proposal.dto.js';
 import { ProposalsService } from './proposals.service.js';
 
@@ -57,6 +59,20 @@ export class ProposalsController {
     @Req() req: { user: UserDto },
   ): Promise<ProposalDto> {
     return this.proposalsService.create(tripId, dto, req.user.id);
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: 'Editar una propuesta (solo quien la creó)' })
+  @ApiOkResponse({ type: ProposalDto })
+  @ApiBadRequestResponse({ description: 'Error de validación' })
+  @ApiForbiddenResponse({ description: 'No soy quien creó la propuesta' })
+  update(
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateProposalDto,
+    @Req() req: { user: UserDto },
+  ): Promise<ProposalDto> {
+    return this.proposalsService.update(tripId, id, dto, req.user.id);
   }
 
   @Delete(':id')

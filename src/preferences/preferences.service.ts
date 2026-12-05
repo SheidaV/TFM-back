@@ -50,9 +50,10 @@ export class PreferencesService {
     return preferences.map((p) => p.activities).filter((a) => a.length > 0);
   }
 
-  async foodCounts(tripId: string): Promise<Record<string, number>> {
+  // food restrictions of each person who has indicated some
+  async foodLists(tripId: string): Promise<string[][]> {
     const preferences = await this.preferencesRepository.findByTrip(tripId);
-    return this.countTags(preferences.map((p) => p.food));
+    return preferences.map((p) => p.food).filter((f) => f.length > 0);
   }
 
   private countTags(lists: string[][]): Record<string, number> {

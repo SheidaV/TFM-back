@@ -6,9 +6,7 @@ export const WEIGHTS = {
   budget: 0.25,
 } as const;
 
-export const DIET_PENALTY = 15;
-
-export type CriterionKey = keyof typeof WEIGHTS | 'diet';
+export type CriterionKey = keyof typeof WEIGHTS;
 
 export interface Criterion {
   key: CriterionKey;
@@ -21,6 +19,7 @@ export interface ScoreInput {
   type: string;
   average: number | null;
   votes_count: number;
+  divided: boolean;
   activity_tags: string[];
   incompatible_diets: { tag: string; people: number }[];
   cost: number | null;
@@ -35,7 +34,9 @@ export interface ScoreContext {
 export interface ScoreResult {
   // null = not enough data
   score: number | null;
-  penalty: number;
+  // diet restrictions are a filter, not points
+  compatible: boolean;
+  warning: string | null;
   criteria: Criterion[];
 }
 
@@ -49,33 +50,32 @@ const dietLabels: Record<string, string> = {
 };
 
 export function scoreProposal(p: ScoreInput, ctx: ScoreContext): ScoreResult {
-  const weighted = [
+  const criteria = [
     votesCriterion(p),
     interestsCriterion(p, ctx),
     budgetCriterion(p, ctx),
   ];
-  const diet = dietCriterion(p);
-  const penalty = diet.value ?? 0;
-
-  const available = weighted.filter((c) => c.value !== null);
+  const available = criteria.filter((c) => c.value !== null);
   const totalWeight = available.reduce((sum, c) => sum + c.weight, 0);
   const score =
     totalWeight === 0
       ? null
-      : Math.max(
-          0,
-          Math.round(
-            (available.reduce((sum, c) => sum + c.weight * c.value!, 0) /
-              totalWeight) *
-              100,
-          ) - penalty,
+      : Math.round(
+          (available.reduce((sum, c) => sum + c.weight * c.value!, 0) /
+            totalWeight) *
+            100,
         );
 
-  return { score, penalty, criteria: [...weighted, diet] };
+  const unconfirmed = p.type === 'restaurant' ? p.incompatible_diets : [];
+  const warning = unconfirmed.length
+    ? `Sin información sobre: ${unconfirmed.map((d) => dietLabels[d.tag] ?? d.tag).join(', ')}. Contacta con el establecimiento antes de elegirlo.`
+    : null;
+
+  return { score, compatible: unconfirmed.length === 0, warning, criteria };
 }
 
 function criterion(
-  key: keyof typeof WEIGHTS,
+  key: CriterionKey,
   value: number | null,
   explanation: string,
 ): Criterion {
@@ -87,10 +87,11 @@ function votesCriterion(p: ScoreInput): Criterion {
   if (p.average === null) {
     return criterion('votes', null, 'Todavía no tiene votos');
   }
+  const divided = p.divided ? ', con opiniones divididas' : '';
   return criterion(
     'votes',
     (p.average - 1) / 4,
-    `Media de ${String(p.average).replace('.', ',')} sobre 5 (${p.votes_count} ${p.votes_count === 1 ? 'voto' : 'votos'})`,
+    `Media de ${String(p.average).replace('.', ',')} sobre 5 (${p.votes_count} ${p.votes_count === 1 ? 'voto' : 'votos'}${divided})`,
   );
 }
 
@@ -132,36 +133,6 @@ function budgetCriterion(p: ScoreInput, ctx: ScoreContext): Criterion {
     value,
     `${formatEuros(p.cost)} por persona; presupuesto diario ${formatEuros(daily)}`,
   );
-}
-
-// 15 points less for each person whose restriction is not covered
-function dietCriterion(p: ScoreInput): Criterion {
-  const people = p.incompatible_diets.reduce((sum, d) => sum + d.people, 0);
-  if (p.type !== 'restaurant') {
-    return {
-      key: 'diet',
-      weight: 0,
-      value: null,
-      explanation: 'No se aplica a actividades',
-    };
-  }
-  if (people === 0) {
-    return {
-      key: 'diet',
-      weight: 0,
-      value: 0,
-      explanation: 'Apto para todas las restricciones del grupo',
-    };
-  }
-  const diets = p.incompatible_diets
-    .map((d) => dietLabels[d.tag] ?? d.tag)
-    .join(', ');
-  return {
-    key: 'diet',
-    weight: 0,
-    value: people * DIET_PENALTY,
-    explanation: `No apto: ${diets} (${people} ${people === 1 ? 'persona' : 'personas'}), resta ${people * DIET_PENALTY} puntos`,
-  };
 }
 
 function formatEuros(value: number): string {

@@ -30,6 +30,10 @@ export class TripParticipant {
   @JoinColumn({ name: 'role_id' })
   role!: Role;
 
+  // pending until the invited person accepts
+  @Column({ type: 'varchar', length: 20, default: 'accepted' })
+  status!: 'pending' | 'accepted';
+
   // granted by the owner, who can always edit
   @Column({ default: false })
   can_edit_itinerary!: boolean;

@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { UsersService } from '../users/users.service.js';
+import { InvitationDto } from './dto/invitation.dto.js';
 import { ParticipantDto } from './dto/participant.dto.js';
 import { ROLE_OWNER } from './entities/role.entity.js';
 import { TripParticipant } from './entities/trip-participant.entity.js';
@@ -41,8 +42,13 @@ export class ParticipantsService {
         'No hay ningún usuario con ese alias o correo',
       );
     }
-    if (await this.participantsRepository.findOne(tripId, user.id)) {
-      throw new ConflictException('Esa persona ya está en el viaje');
+    const existing = await this.participantsRepository.findOne(tripId, user.id);
+    if (existing) {
+      throw new ConflictException(
+        existing.status === 'pending'
+          ? 'Esa persona ya tiene una invitación pendiente'
+          : 'Esa persona ya está en el viaje',
+      );
     }
 
     const participant = await this.participantsRepository.add(tripId, user.id);
@@ -113,7 +119,44 @@ export class ParticipantsService {
   }
 
   async count(tripId: string): Promise<number> {
-    return (await this.participantsRepository.findByTrip(tripId)).length;
+    const participants = await this.participantsRepository.findByTrip(tripId);
+    return participants.filter((p) => p.status === 'accepted').length;
+  }
+
+  async pendingInvitations(userId: string): Promise<InvitationDto[]> {
+    const pending = await this.participantsRepository.findPendingByUser(userId);
+    return pending.map((p) => ({
+      trip_id: p.trip_id,
+      trip_name: p.trip.name,
+      destination: p.trip.destination,
+      start_date: p.trip.start_date,
+      end_date: p.trip.end_date,
+      invited_by: `${p.trip.owner.name} ${p.trip.owner.surname}`,
+    }));
+  }
+
+  async acceptInvitation(tripId: string, userId: string): Promise<void> {
+    await this.getInvitation(tripId, userId);
+    await this.participantsRepository.accept(tripId, userId);
+  }
+
+  async rejectInvitation(tripId: string, userId: string): Promise<void> {
+    await this.getInvitation(tripId, userId);
+    await this.participantsRepository.remove(tripId, userId);
+  }
+
+  private async getInvitation(
+    tripId: string,
+    userId: string,
+  ): Promise<TripParticipant> {
+    const invitation = await this.participantsRepository.findOne(
+      tripId,
+      userId,
+    );
+    if (!invitation || invitation.status !== 'pending') {
+      throw new NotFoundException('Invitación no encontrada');
+    }
+    return invitation;
   }
 
   // error NotFoundException
@@ -125,7 +168,7 @@ export class ParticipantsService {
       tripId,
       userId,
     );
-    if (!membership) {
+    if (!membership || membership.status !== 'accepted') {
       throw new NotFoundException('Viaje no encontrado');
     }
     return membership;

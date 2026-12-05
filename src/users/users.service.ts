@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { CreateUserDto } from './dto/create-user.dto.js';
+import { UpdateUserDto } from './dto/update-user.dto.js';
 import { UserDto } from './dto/user.dto.js';
 import { User } from './entities/user.entity.js';
 import { UserMapper } from './user.mapper.js';
@@ -16,6 +17,34 @@ export class UsersService {
       UserMapper.toEntity(dto, passwordHash),
     );
     return UserMapper.toDto(user);
+  }
+
+  async updateProfile(id: string, dto: UpdateUserDto): Promise<UserDto> {
+    const data: Partial<User> = {};
+    if (dto.name !== undefined) data.name = dto.name.trim();
+    if (dto.surname !== undefined) data.surname = dto.surname.trim();
+    if (dto.birth_date !== undefined) data.birth_date = dto.birth_date;
+    if (dto.alias !== undefined) {
+      const other = await this.usersRepository.findByAlias(dto.alias);
+      if (other && other.id !== id) {
+        throw new ConflictException('Ya existe un usuario con ese alias');
+      }
+      data.alias = dto.alias.trim();
+    }
+    if (dto.email !== undefined) {
+      const other = await this.usersRepository.findByEmail(dto.email);
+      if (other && other.id !== id) {
+        throw new ConflictException(
+          'Ya existe un usuario con ese correo electrónico',
+        );
+      }
+      data.email = dto.email.trim().toLowerCase();
+    }
+    if (dto.password) {
+      data.password = await bcrypt.hash(dto.password, 10);
+    }
+    await this.usersRepository.update(id, data);
+    return (await this.getUserById(id))!;
   }
 
   async getUserById(id: string): Promise<UserDto | null> {

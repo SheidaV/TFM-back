@@ -9,10 +9,10 @@ import { ParticipantsService } from '../participants/participants.service.js';
 import { PreferencesService } from '../preferences/preferences.service.js';
 import { Vote } from '../votes/entities/vote.entity.js';
 import { CreateProposalDto } from './dto/create-proposal.dto.js';
+import { UpdateProposalDto } from './dto/update-proposal.dto.js';
 import {
   IncompatibleDietDto,
   ProposalDto,
-  ProposalStatus,
   ProposalVotes,
 } from './dto/proposal.dto.js';
 import { Proposal } from './entities/proposal.entity.js';
@@ -22,29 +22,14 @@ import { ProposalsRepository } from './proposals.repository.js';
 // data shared by all the proposals of a trip
 interface TripContext {
   membership: TripParticipant;
-  foodCounts: Record<string, number>;
+  foodLists: string[][];
   participants: number;
   votes: Vote[];
 }
 
-export const ACCEPTANCE_AVERAGE = 3.5;
-
-// accepted: half voted and mean >= 3.5; rejected: all voted, lower mean
-export function proposalStatus(
-  average: number | null,
-  votesCount: number,
-  participants: number,
-): ProposalStatus {
-  if (average === null) {
-    return 'pending';
-  }
-  if (votesCount >= participants / 2 && average >= ACCEPTANCE_AVERAGE) {
-    return 'accepted';
-  }
-  if (votesCount >= participants) {
-    return 'rejected';
-  }
-  return 'pending';
+// divided: someone rated 1-2 and someone 4-5, the mean hides the disagreement
+export function isDivided(values: number[]): boolean {
+  return values.some((v) => v <= 2) && values.some((v) => v >= 4);
 }
 
 @Injectable()
@@ -94,6 +79,29 @@ export class ProposalsService {
     return this.toDto(proposal, context);
   }
 
+  async update(
+    tripId: string,
+    id: string,
+    dto: UpdateProposalDto,
+    userId: string,
+  ): Promise<ProposalDto> {
+    const context = await this.context(tripId, userId);
+    const proposal = await this.proposalsRepository.findOne(tripId, id);
+    if (!proposal) {
+      throw new NotFoundException('Propuesta no encontrada');
+    }
+    if (proposal.created_by !== userId) {
+      throw new ForbiddenException(
+        'Solo quien creó la propuesta puede editarla',
+      );
+    }
+    const updated = await this.proposalsRepository.update(
+      proposal,
+      ProposalMapper.toUpdate(dto, proposal),
+    );
+    return this.toDto(updated, context);
+  }
+
   async remove(tripId: string, id: string, userId: string): Promise<void> {
     const membership = await this.participantsService.getMembership(
       tripId,
@@ -113,18 +121,35 @@ export class ProposalsService {
 
   incompatibleDiets(
     proposal: Pick<Proposal, 'type' | 'diet_tags'>,
-    foodCounts: Record<string, number>,
+    foodLists: string[][],
   ): IncompatibleDietDto[] {
+    const counts: Record<string, number> = {};
+    for (const tag of this.missing(proposal, foodLists).flat()) {
+      counts[tag] = (counts[tag] ?? 0) + 1;
+    }
+    return Object.entries(counts).map(([tag, people]) => ({ tag, people }));
+  }
+
+  // distinct people with some restriction the restaurant does not confirm
+  affectedPeople(
+    proposal: Pick<Proposal, 'type' | 'diet_tags'>,
+    foodLists: string[][],
+  ): number {
+    return this.missing(proposal, foodLists).filter((m) => m.length > 0).length;
+  }
+
+  // per person, the tags the restaurant does not offer
+  private missing(
+    proposal: Pick<Proposal, 'type' | 'diet_tags'>,
+    foodLists: string[][],
+  ): string[][] {
     if (proposal.type !== 'restaurant') {
       return [];
     }
     const offers = (tag: string) =>
       proposal.diet_tags.includes(tag) ||
       (tag === 'vegetarian' && proposal.diet_tags.includes('vegan'));
-
-    return Object.entries(foodCounts)
-      .filter(([tag, people]) => people > 0 && !offers(tag))
-      .map(([tag, people]) => ({ tag, people }));
+    return foodLists.map((list) => list.filter((tag) => !offers(tag)));
   }
 
   private async context(tripId: string, userId: string): Promise<TripContext> {
@@ -132,12 +157,12 @@ export class ProposalsService {
       tripId,
       userId,
     );
-    const [foodCounts, participants, votes] = await Promise.all([
-      this.preferencesService.foodCounts(tripId),
+    const [foodLists, participants, votes] = await Promise.all([
+      this.preferencesService.foodLists(tripId),
       this.participantsService.count(tripId),
       this.proposalsRepository.votesByTrip(tripId),
     ]);
-    return { membership, foodCounts, participants, votes };
+    return { membership, foodLists, participants, votes };
   }
 
   private votesOf(proposal: Proposal, context: TripContext): ProposalVotes {
@@ -153,7 +178,7 @@ export class ProposalsService {
       votes_count: votes.length,
       average,
       my_vote: mine?.value ?? null,
-      status: proposalStatus(average, votes.length, context.participants),
+      divided: isDivided(votes.map((v) => v.value)),
     };
   }
 
@@ -168,7 +193,9 @@ export class ProposalsService {
     return ProposalMapper.toDto(
       proposal,
       this.canDelete(proposal, context.membership),
-      this.incompatibleDiets(proposal, context.foodCounts),
+      proposal.created_by === context.membership.user_id,
+      this.incompatibleDiets(proposal, context.foodLists),
+      this.affectedPeople(proposal, context.foodLists),
       this.votesOf(proposal, context),
     );
   }

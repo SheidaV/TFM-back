@@ -16,8 +16,11 @@ export class ItineraryProposalDto {
   @ApiProperty({ nullable: true, type: Number })
   cost!: number | null;
 
-  @ApiProperty({ example: 'accepted' })
-  status!: string;
+  @ApiProperty({ nullable: true, type: Number, example: 4.3 })
+  average!: number | null;
+
+  @ApiProperty()
+  votes_count!: number;
 }
 
 export class ItineraryItemDto {
@@ -56,7 +59,7 @@ export class ItineraryDto {
 
   @ApiProperty({
     type: [ItineraryProposalDto],
-    description: 'Accepted proposals not scheduled yet',
+    description: 'Proposals not scheduled yet, best rated first',
   })
   available!: ItineraryProposalDto[];
 }

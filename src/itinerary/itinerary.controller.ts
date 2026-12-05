@@ -49,8 +49,7 @@ export class ItineraryController {
 
   @Post()
   @ApiOperation({
-    summary:
-      'Añadir una propuesta aceptada (organizador o participante con permiso)',
+    summary: 'Añadir una propuesta (organizador o participante con permiso)',
   })
   @ApiOkResponse({ type: ItineraryDto })
   @ApiBadRequestResponse({

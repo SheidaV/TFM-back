@@ -33,14 +33,14 @@ export class TripsRepository {
     userId: string,
   ): Promise<TripParticipant | null> {
     return this.participants.findOne({
-      where: { trip_id: tripId, user_id: userId },
+      where: { trip_id: tripId, user_id: userId, status: 'accepted' },
       relations: { trip: true, role: true },
     });
   }
 
   findParticipationsByUser(userId: string): Promise<TripParticipant[]> {
     return this.participants.find({
-      where: { user_id: userId },
+      where: { user_id: userId, status: 'accepted' },
       relations: { trip: true, role: true },
       order: { trip: { start_date: 'ASC' } },
     });
@@ -56,7 +56,7 @@ export class TripsRepository {
       .createQueryBuilder('participant')
       .select('participant.trip_id', 'trip_id')
       .addSelect('COUNT(*)', 'total')
-      .where({ trip_id: In(tripIds) })
+      .where({ trip_id: In(tripIds), status: 'accepted' })
       .groupBy('participant.trip_id')
       .getRawMany<{ trip_id: string; total: string }>();
 

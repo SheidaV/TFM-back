@@ -34,17 +34,25 @@ export class RecommendationsService {
 
     return proposals
       .map((p) => {
-        const { score, penalty, criteria } = scoreProposal(p, context);
+        const { score, compatible, warning, criteria } = scoreProposal(
+          p,
+          context,
+        );
         return {
           proposal_id: p.id,
           title: p.title,
           type: p.type,
-          status: p.status,
           score,
-          penalty,
+          compatible,
+          warning,
           criteria,
         };
       })
-      .sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+      .sort(
+        // compatible ones first, then by score
+        (a, b) =>
+          Number(b.compatible) - Number(a.compatible) ||
+          (b.score ?? -1) - (a.score ?? -1),
+      );
   }
 }

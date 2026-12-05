@@ -9,6 +9,7 @@ export class ParticipantMapper {
       surname: participant.user.surname,
       alias: participant.user.alias,
       role: participant.role.name,
+      status: participant.status,
       can_edit_itinerary: participant.can_edit_itinerary,
       joined_at: participant.createdAt,
     };

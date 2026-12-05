@@ -14,6 +14,10 @@ export class UsersRepository {
     return this.repository.save(this.repository.create(data));
   }
 
+  async update(id: string, data: Partial<User>): Promise<void> {
+    await this.repository.update(id, data);
+  }
+
   findById(id: string): Promise<User | null> {
     return this.repository.findOne({ where: { id } });
   }

@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -9,8 +10,11 @@ import { ROLE_OWNER, ROLE_PARTICIPANT } from './entities/role.entity.js';
 import { ParticipantsRepository } from './participants.repository.js';
 import { ParticipantsService } from './participants.service.js';
 
-const owner = { role: { id: ROLE_OWNER, name: 'owner' } };
-const member = { role: { id: ROLE_PARTICIPANT, name: 'participant' } };
+const owner = { role: { id: ROLE_OWNER, name: 'owner' }, status: 'accepted' };
+const member = {
+  role: { id: ROLE_PARTICIPANT, name: 'participant' },
+  status: 'accepted',
+};
 const user = { id: 'user-2', name: 'Bea', surname: 'Ruiz', alias: 'bea' };
 
 describe('ParticipantsService', () => {
@@ -60,5 +64,12 @@ describe('ParticipantsService', () => {
       BadRequestException,
     );
     expect(repository.remove).not.toHaveBeenCalled();
+  });
+
+  it('someone with a pending invitation cannot open the trip yet', async () => {
+    repository.findOne.mockResolvedValue({ ...member, status: 'pending' });
+    await expect(service.getMembership('trip-1', 'user-2')).rejects.toThrow(
+      NotFoundException,
+    );
   });
 });

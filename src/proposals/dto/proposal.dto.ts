@@ -1,12 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-export type ProposalStatus = 'accepted' | 'rejected' | 'pending';
-
 export interface ProposalVotes {
   votes_count: number;
   average: number | null;
   my_vote: number | null;
-  status: ProposalStatus;
+  divided: boolean;
 }
 
 export class ProposalCreatorDto {
@@ -29,7 +27,7 @@ export class IncompatibleDietDto {
 
   @ApiProperty({
     example: 2,
-    description: 'People in the group with this diet',
+    description: 'People in the group with this restriction',
   })
   people!: number;
 }
@@ -74,8 +72,16 @@ export class ProposalDto {
   @ApiProperty({ description: 'Creator or trip owner' })
   can_delete!: boolean;
 
+  @ApiProperty({ description: 'Only the creator' })
+  can_edit!: boolean;
+
   @ApiProperty({ type: [IncompatibleDietDto] })
   incompatible_diets!: IncompatibleDietDto[];
+
+  @ApiProperty({
+    description: 'Distinct people with some restriction not confirmed',
+  })
+  affected_people!: number;
 
   @ApiProperty()
   votes_count!: number;
@@ -88,9 +94,9 @@ export class ProposalDto {
   })
   average!: number | null;
 
-  @ApiProperty({ nullable: true, enum: [1, 3, 5], type: Number })
+  @ApiProperty({ nullable: true, minimum: 1, maximum: 5, type: Number })
   my_vote!: number | null;
 
-  @ApiProperty({ enum: ['accepted', 'rejected', 'pending'] })
-  status!: ProposalStatus;
+  @ApiProperty({ description: 'Votes on both ends of the scale' })
+  divided!: boolean;
 }

@@ -1,4 +1,5 @@
 import { CreateProposalDto } from './dto/create-proposal.dto.js';
+import { UpdateProposalDto } from './dto/update-proposal.dto.js';
 import {
   IncompatibleDietDto,
   ProposalDto,
@@ -10,7 +11,9 @@ export class ProposalMapper {
   static toDto(
     proposal: Proposal,
     canDelete: boolean,
+    canEdit: boolean,
     incompatibleDiets: IncompatibleDietDto[],
+    affectedPeople: number,
     votes: ProposalVotes,
   ): ProposalDto {
     return {
@@ -32,7 +35,9 @@ export class ProposalMapper {
       },
       created_at: proposal.createdAt,
       can_delete: canDelete,
+      can_edit: canEdit,
       incompatible_diets: incompatibleDiets,
+      affected_people: affectedPeople,
       ...votes,
     };
   }
@@ -57,5 +62,34 @@ export class ProposalMapper {
       diet_tags: type === 'restaurant' ? (dto.diet_tags ?? []) : [],
       activity_tags: dto.activity_tags ?? [],
     };
+  }
+
+  // fields left out keep their value
+  static toUpdate(
+    dto: UpdateProposalDto,
+    current: Proposal,
+  ): Partial<Proposal> {
+    return ProposalMapper.toEntity(
+      {
+        type: dto.type ?? current.type,
+        title: dto.title ?? current.title,
+        description:
+          dto.description !== undefined ? dto.description : current.description,
+        cost: dto.cost !== undefined ? dto.cost : current.cost,
+        location: dto.location !== undefined ? dto.location : current.location,
+        location_lat:
+          dto.location_lat !== undefined
+            ? dto.location_lat
+            : current.location_lat,
+        location_lon:
+          dto.location_lon !== undefined
+            ? dto.location_lon
+            : current.location_lon,
+        diet_tags: dto.diet_tags ?? current.diet_tags,
+        activity_tags: dto.activity_tags ?? current.activity_tags,
+      },
+      current.trip_id,
+      current.created_by,
+    );
   }
 }

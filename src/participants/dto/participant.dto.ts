@@ -16,6 +16,9 @@ export class ParticipantDto {
   @ApiProperty({ example: 'participant' })
   role!: string;
 
+  @ApiProperty({ enum: ['pending', 'accepted'] })
+  status!: string;
+
   @ApiProperty()
   can_edit_itinerary!: boolean;
 
