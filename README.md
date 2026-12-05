@@ -1,3 +1,17 @@
+# WePlanet API (backend)
+
+API REST de WePlanet con NestJS, TypeORM y PostgreSQL. Instrucciones completas de instalación, uso y despliegue en el README de la carpeta principal del proyecto.
+
+```bash
+npm install
+cp .env.example .env      # datos de la base de datos local
+npm run migration:run     # crea las tablas
+npm run start:dev         # http://localhost:3000/api (Swagger)
+npm test
+```
+
+---
+
 <p align="center">
   <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
 </p>
