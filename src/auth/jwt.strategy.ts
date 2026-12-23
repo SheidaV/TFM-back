@@ -21,7 +21,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
   async validate(payload: JWTPayload): Promise<UserDto> {
     const user = await this.usersService.getUserById(payload.userId);
-    if (!user) {
+    if (!user || user.is_blocked) {
       throw new UnauthorizedException();
     }
     return user;

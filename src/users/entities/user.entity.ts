@@ -32,6 +32,9 @@ export class User {
   @Column({ default: false })
   is_admin!: boolean;
 
+  @Column({ default: false })
+  is_blocked!: boolean;
+
   @CreateDateColumn()
   createdAt!: Date;
 

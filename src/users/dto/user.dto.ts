@@ -21,4 +21,7 @@ export class UserDto {
 
   @ApiProperty()
   is_admin!: boolean;
+
+  @ApiProperty()
+  is_blocked!: boolean;
 }

@@ -12,6 +12,7 @@ export class UserMapper {
       birth_date: user.birth_date,
       email: user.email,
       is_admin: user.is_admin,
+      is_blocked: user.is_blocked,
     };
   }
 

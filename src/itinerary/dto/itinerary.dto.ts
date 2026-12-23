@@ -13,6 +13,12 @@ export class ItineraryProposalDto {
   @ApiProperty({ nullable: true, type: String })
   location!: string | null;
 
+  @ApiProperty({ nullable: true, type: Number, example: 37.176 })
+  location_lat!: number | null;
+
+  @ApiProperty({ nullable: true, type: Number, example: -3.588 })
+  location_lon!: number | null;
+
   @ApiProperty({ nullable: true, type: Number })
   cost!: number | null;
 

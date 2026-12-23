@@ -224,6 +224,8 @@ export class ItineraryService {
       title: p.title,
       type: p.type,
       location: p.location,
+      location_lat: p.location_lat,
+      location_lon: p.location_lon,
       cost: p.cost,
       average: p.average,
       votes_count: p.votes_count,

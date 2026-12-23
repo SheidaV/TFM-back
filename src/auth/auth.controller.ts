@@ -1,12 +1,14 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   HttpCode,
   Post,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -31,12 +33,18 @@ export class AuthController {
   })
   @ApiBadRequestResponse({ description: 'Error de validación' })
   @ApiUnauthorizedResponse({ description: 'Correo o contraseña incorrectos' })
+  @ApiForbiddenResponse({ description: 'Cuenta bloqueada' })
   async login(
     @Body() dto: LoginDto,
   ): Promise<{ user_id: string; access_token: string }> {
     const user = await this.authService.validateUser(dto.email, dto.password);
     if (!user) {
       throw new UnauthorizedException('Correo o contraseña incorrectos');
+    }
+    if (user.is_blocked) {
+      throw new ForbiddenException(
+        'Tu cuenta está bloqueada. Contacta con el administrador.',
+      );
     }
     return this.authService.generateAccessToken(user);
   }
