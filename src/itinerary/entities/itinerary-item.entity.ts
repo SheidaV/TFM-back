@@ -26,6 +26,9 @@ export class ItineraryItem {
   @Column('int')
   position!: number;
 
+  @Column({ type: 'date', nullable: true })
+  end_date!: string | null;
+
   // postgres returns HH:MM:SS, we only use HH:MM
   @Column({
     type: 'time',

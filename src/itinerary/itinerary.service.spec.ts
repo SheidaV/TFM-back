@@ -89,4 +89,34 @@ describe('ItineraryService permissions', () => {
       expect.objectContaining({ proposal_id: 'p1', day_id: 'day-1' }),
     );
   });
+
+  it('keeps the end date when editing other fields and clears it on request', async () => {
+    trips.findOne.mockResolvedValue(trip('owner'));
+    participants.getMembership.mockResolvedValue(member(ROLE_OWNER, false));
+    repository.findDays.mockResolvedValue([
+      {
+        id: 'day-1',
+        date: '2027-05-14',
+        items: [
+          {
+            id: 'item-1',
+            proposal_id: 'p1',
+            position: 0,
+            start_time: '10:00',
+            end_time: '12:00',
+            end_date: '2027-05-15',
+          },
+        ],
+      },
+    ]);
+
+    await service.update('trip-1', 'item-1', { start_time: '11:00' }, 'user-1');
+    expect(repository.saveItem).toHaveBeenLastCalledWith(
+      expect.objectContaining({ end_date: '2027-05-15' }),
+    );
+    await service.update('trip-1', 'item-1', { end_date: null }, 'user-1');
+    expect(repository.saveItem).toHaveBeenLastCalledWith(
+      expect.objectContaining({ end_date: null }),
+    );
+  });
 });

@@ -73,6 +73,7 @@ export class ItineraryService {
       proposal_id: dto.proposal_id,
       start_time: dto.start_time,
       end_time: dto.end_time,
+      end_date: this.endDate(dto),
       position: 0,
     });
     await this.itineraryRepository.reorder(day.id);
@@ -96,6 +97,7 @@ export class ItineraryService {
       date: dto.date ?? item.date,
       start_time: dto.start_time ?? item.start_time,
       end_time: dto.end_time ?? item.end_time,
+      end_date: dto.end_date === undefined ? item.end_date : dto.end_date,
     };
     checkSlot(
       slot,
@@ -112,6 +114,7 @@ export class ItineraryService {
       day_id: day.id,
       start_time: slot.start_time,
       end_time: slot.end_time,
+      end_date: this.endDate(slot),
     });
     await this.itineraryRepository.reorder(day.id);
     if (day.id !== item.day_id) {
@@ -167,8 +170,13 @@ export class ItineraryService {
         date: day.date,
         start_time: item.start_time,
         end_time: item.end_time,
+        end_date: item.end_date,
       })),
     );
+  }
+
+  private endDate(slot: Slot): string | null {
+    return slot.end_date && slot.end_date !== slot.date ? slot.end_date : null;
   }
 
   private toDto(
@@ -199,6 +207,7 @@ export class ItineraryService {
           id: i.id,
           start_time: i.start_time,
           end_time: i.end_time,
+          end_date: i.end_date,
           proposal: this.toProposal(byId.get(i.proposal_id)!),
         }));
       return {

@@ -39,6 +39,14 @@ export class ItineraryItemDto {
   @ApiProperty({ example: '12:30' })
   end_time!: string;
 
+  @ApiProperty({
+    example: '2027-05-15',
+    nullable: true,
+    type: String,
+    description: 'Null when it ends the same day',
+  })
+  end_date!: string | null;
+
   @ApiProperty({ type: ItineraryProposalDto })
   proposal!: ItineraryProposalDto;
 }

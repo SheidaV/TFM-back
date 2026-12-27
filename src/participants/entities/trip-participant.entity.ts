@@ -5,6 +5,7 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryColumn,
+  type Relation,
 } from 'typeorm';
 import { Trip } from '../../trips/entities/trip.entity.js';
 import { User } from '../../users/entities/user.entity.js';
@@ -20,7 +21,7 @@ export class TripParticipant {
 
   @ManyToOne(() => Trip, (trip) => trip.participants, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'trip_id' })
-  trip!: Trip;
+  trip!: Relation<Trip>;
 
   @ManyToOne(() => User, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })

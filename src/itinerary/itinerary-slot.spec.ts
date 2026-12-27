@@ -25,4 +25,34 @@ describe('checkSlot', () => {
       checkSlot({ ...walk, start_time: '15:30' }, trip, [lunch]),
     ).not.toThrow();
   });
+
+  describe('activities of several days', () => {
+    const hike = {
+      date: '2027-05-14',
+      start_time: '18:00',
+      end_date: '2027-05-16',
+      end_time: '09:00',
+    };
+
+    it('can end at an earlier time on a later day', () => {
+      expect(() => checkSlot(hike, trip, [])).not.toThrow();
+    });
+
+    it('fails if it ends before it starts or after the trip', () => {
+      expect(() =>
+        checkSlot({ ...hike, end_date: '2027-05-13' }, trip, []),
+      ).toThrow('no puede ser anterior');
+      expect(() =>
+        checkSlot({ ...hike, end_date: '2027-05-18' }, trip, []),
+      ).toThrow('después del final del viaje');
+    });
+
+    it('blocks the days in between, but not the time after it ends', () => {
+      const nextDay = { ...lunch, date: '2027-05-15' };
+      const lastDay = { ...lunch, date: '2027-05-16' };
+      expect(() => checkSlot(nextDay, trip, [hike])).toThrow('Se solapa');
+      expect(() => checkSlot(hike, trip, [nextDay])).toThrow('Se solapa');
+      expect(() => checkSlot(lastDay, trip, [hike])).not.toThrow();
+    });
+  });
 });
