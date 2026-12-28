@@ -25,7 +25,7 @@ describe('ParticipantsService', () => {
     add: vi.fn(),
     remove: vi.fn(),
   };
-  const usersService = { findByAliasOrEmail: vi.fn() };
+  const usersService = { findByAliasOrEmail: vi.fn(), searchByAlias: vi.fn() };
 
   beforeEach(async () => {
     vi.resetAllMocks();
@@ -56,6 +56,34 @@ describe('ParticipantsService', () => {
       ConflictException,
     );
     expect(repository.add).not.toHaveBeenCalled();
+  });
+
+  it('only the owner can search who to invite', async () => {
+    repository.findOne.mockResolvedValue(member);
+    await expect(
+      service.inviteCandidates('trip-1', 'be', 'user-1'),
+    ).rejects.toThrow(ForbiddenException);
+    expect(usersService.searchByAlias).not.toHaveBeenCalled();
+  });
+
+  it('candidates only show the alias and their status in the trip', async () => {
+    repository.findOne.mockResolvedValue(owner);
+    usersService.searchByAlias.mockResolvedValue([
+      user,
+      { ...user, id: 'user-3', alias: 'bego' },
+      { ...user, id: 'user-4', alias: 'berta' },
+    ]);
+    repository.findByTrip.mockResolvedValue([
+      { user_id: 'user-3', status: 'pending' },
+      { user_id: 'user-4', status: 'accepted' },
+    ]);
+    await expect(
+      service.inviteCandidates('trip-1', 'be', 'user-1'),
+    ).resolves.toEqual([
+      { alias: 'bea', status: 'available' },
+      { alias: 'bego', status: 'pending' },
+      { alias: 'berta', status: 'accepted' },
+    ]);
   });
 
   it('the owner cannot leave the trip', async () => {

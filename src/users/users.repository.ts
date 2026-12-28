@@ -43,4 +43,19 @@ export class UsersRepository {
       .where('LOWER(user.alias) = LOWER(:alias)', { alias: alias.trim() })
       .getOne();
   }
+
+  findByAliasPrefix(
+    prefix: string,
+    excludedId: string,
+    limit: number,
+  ): Promise<User[]> {
+    return this.repository
+      .createQueryBuilder('user')
+      .select(['user.id', 'user.alias'])
+      .where('starts_with(LOWER(user.alias), LOWER(:prefix))', { prefix })
+      .andWhere('user.id <> :excludedId', { excludedId })
+      .orderBy('user.alias')
+      .limit(limit)
+      .getMany();
+  }
 }

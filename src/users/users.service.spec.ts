@@ -26,7 +26,6 @@ describe('UsersService', () => {
       name: 'Laura',
       surname: 'Love',
       alias: 'ada',
-      birth_date: '1990-12-10',
       email: 'Laura@WePlanet.com',
       password: 'password123',
     });

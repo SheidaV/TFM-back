@@ -14,9 +14,6 @@ export class UserDto {
   alias!: string;
 
   @ApiProperty()
-  birth_date!: string;
-
-  @ApiProperty()
   email!: string;
 
   @ApiProperty()

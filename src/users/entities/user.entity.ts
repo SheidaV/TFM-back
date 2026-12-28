@@ -20,9 +20,6 @@ export class User {
   @Column({ unique: true, length: 50 })
   alias!: string;
 
-  @Column({ type: 'date' })
-  birth_date!: string;
-
   @Column({ unique: true, length: 255 })
   email!: string;
 

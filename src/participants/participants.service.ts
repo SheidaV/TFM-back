@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { UsersService } from '../users/users.service.js';
+import { InviteCandidateDto } from './dto/invite-candidate.dto.js';
 import { InvitationDto } from './dto/invitation.dto.js';
 import { ParticipantDto } from './dto/participant.dto.js';
 import { ROLE_OWNER } from './entities/role.entity.js';
@@ -24,6 +25,26 @@ export class ParticipantsService {
     await this.getMembership(tripId, userId);
     const participants = await this.participantsRepository.findByTrip(tripId);
     return participants.map((p) => ParticipantMapper.toDto(p));
+  }
+
+  async inviteCandidates(
+    tripId: string,
+    prefix: string,
+    userId: string,
+  ): Promise<InviteCandidateDto[]> {
+    const membership = await this.getMembership(tripId, userId);
+    if (membership.role.id !== ROLE_OWNER) {
+      throw new ForbiddenException('Solo el propietario puede invitar');
+    }
+    const [users, participants] = await Promise.all([
+      this.usersService.searchByAlias(prefix, userId),
+      this.participantsRepository.findByTrip(tripId),
+    ]);
+    const statuses = new Map(participants.map((p) => [p.user_id, p.status]));
+    return users.map((user) => ({
+      alias: user.alias,
+      status: statuses.get(user.id) ?? 'available',
+    }));
   }
 
   async invite(

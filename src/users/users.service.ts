@@ -23,7 +23,6 @@ export class UsersService {
     const data: Partial<User> = {};
     if (dto.name !== undefined) data.name = dto.name.trim();
     if (dto.surname !== undefined) data.surname = dto.surname.trim();
-    if (dto.birth_date !== undefined) data.birth_date = dto.birth_date;
     if (dto.alias !== undefined) {
       const other = await this.usersRepository.findByAlias(dto.alias);
       if (other && other.id !== id) {
@@ -56,6 +55,10 @@ export class UsersService {
     return identifier.includes('@')
       ? this.usersRepository.findByEmail(identifier)
       : this.usersRepository.findByAlias(identifier);
+  }
+
+  searchByAlias(prefix: string, excludedId: string): Promise<User[]> {
+    return this.usersRepository.findByAliasPrefix(prefix, excludedId, 10);
   }
 
   async findByEmailWithPassword(email: string): Promise<User | null> {

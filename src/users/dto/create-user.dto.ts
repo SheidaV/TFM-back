@@ -1,6 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
-  IsDateString,
   IsEmail,
   IsString,
   Length,
@@ -26,10 +25,6 @@ export class CreateUserDto {
   @MinLength(3)
   @MaxLength(50)
   alias!: string;
-
-  @ApiProperty({ example: '1990-12-10', description: 'Formato YYYY-MM-DD' })
-  @IsDateString({ strict: true })
-  birth_date!: string;
 
   @ApiProperty({ example: 'ada@weplanet.com' })
   @IsEmail()

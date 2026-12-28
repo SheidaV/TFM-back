@@ -9,7 +9,6 @@ export class UserMapper {
       name: user.name,
       surname: user.surname,
       alias: user.alias,
-      birth_date: user.birth_date,
       email: user.email,
       is_admin: user.is_admin,
       is_blocked: user.is_blocked,
@@ -21,7 +20,6 @@ export class UserMapper {
       name: dto.name.trim(),
       surname: dto.surname.trim(),
       alias: dto.alias.trim(),
-      birth_date: dto.birth_date,
       email: dto.email.trim().toLowerCase(),
       password: passwordHash,
     };
