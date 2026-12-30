@@ -33,6 +33,9 @@ export class ItineraryItemDto {
   @ApiProperty()
   id!: string;
 
+  @ApiProperty({ description: 'Increases with every edit' })
+  version!: number;
+
   @ApiProperty({ example: '10:00' })
   start_time!: string;
 

@@ -26,6 +26,9 @@ export class ItineraryItem {
   @Column('int')
   position!: number;
 
+  @Column({ type: 'int', default: 1 })
+  version!: number;
+
   @Column({ type: 'date', nullable: true })
   end_date!: string | null;
 

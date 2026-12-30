@@ -53,8 +53,7 @@ export class ItineraryController {
   })
   @ApiOkResponse({ type: ItineraryDto })
   @ApiBadRequestResponse({
-    description:
-      'Fecha fuera del viaje, horas incorrectas, solapamiento o propuesta no aceptada',
+    description: 'Fecha fuera del viaje, horas incorrectas o datos no válidos',
   })
   @ApiForbiddenResponse({
     description: 'Sin permiso para editar el itinerario',
@@ -75,10 +74,14 @@ export class ItineraryController {
   @ApiOperation({ summary: 'Cambiar el día o el horario de una actividad' })
   @ApiOkResponse({ type: ItineraryDto })
   @ApiBadRequestResponse({
-    description: 'Fecha fuera del viaje, horas incorrectas o solapamiento',
+    description: 'Fecha fuera del viaje u horas incorrectas',
   })
   @ApiForbiddenResponse({
     description: 'Sin permiso para editar el itinerario',
+  })
+  @ApiConflictResponse({
+    description:
+      'Otra persona ha cambiado la actividad o se solapa con otra actividad',
   })
   update(
     @Param('tripId', ParseUUIDPipe) tripId: string,

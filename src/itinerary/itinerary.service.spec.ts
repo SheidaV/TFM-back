@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ROLE_OWNER,
@@ -17,10 +17,29 @@ const trip = (role: string) => ({
   end_date: '2027-05-16',
 });
 const slot = { date: '2027-05-14', start_time: '10:00', end_time: '12:00' };
+const savedDays = [
+  {
+    id: 'day-1',
+    date: '2027-05-14',
+    items: [
+      {
+        id: 'item-1',
+        version: 2,
+        proposal_id: 'p1',
+        position: 0,
+        start_time: '10:00',
+        end_time: '12:00',
+        end_date: '2027-05-15',
+      },
+    ],
+  },
+];
 
-describe('ItineraryService permissions', () => {
+describe('ItineraryService', () => {
   let service: ItineraryService;
   const repository = {
+    withTripLock: vi.fn(),
+    updateItem: vi.fn(),
     findDays: vi.fn(),
     findOrCreateDay: vi.fn(),
     saveItem: vi.fn(),
@@ -37,6 +56,10 @@ describe('ItineraryService permissions', () => {
 
   beforeEach(async () => {
     vi.resetAllMocks();
+    repository.withTripLock.mockImplementation(
+      (_id: string, work: (r: unknown, t: unknown) => Promise<void>) =>
+        work(repository, trip('owner')),
+    );
     repository.findDays.mockResolvedValue([]);
     repository.findOrCreateDay.mockResolvedValue({ id: 'day-1' });
     proposals.findAll.mockResolvedValue([{ id: 'p1', status: 'accepted' }]);
@@ -64,12 +87,18 @@ describe('ItineraryService permissions', () => {
       service.add('trip-1', { proposal_id: 'p1', ...slot }, 'user-2'),
     ).rejects.toThrow(ForbiddenException);
     await expect(
-      service.update('trip-1', 'item-1', { start_time: '11:00' }, 'user-2'),
+      service.update(
+        'trip-1',
+        'item-1',
+        { version: 1, start_time: '11:00' },
+        'user-2',
+      ),
     ).rejects.toThrow(ForbiddenException);
     await expect(service.remove('trip-1', 'item-1', 'user-2')).rejects.toThrow(
       ForbiddenException,
     );
     expect(repository.saveItem).not.toHaveBeenCalled();
+    expect(repository.updateItem).not.toHaveBeenCalled();
     expect(repository.deleteItem).not.toHaveBeenCalled();
   });
 
@@ -93,30 +122,43 @@ describe('ItineraryService permissions', () => {
   it('keeps the end date when editing other fields and clears it on request', async () => {
     trips.findOne.mockResolvedValue(trip('owner'));
     participants.getMembership.mockResolvedValue(member(ROLE_OWNER, false));
-    repository.findDays.mockResolvedValue([
-      {
-        id: 'day-1',
-        date: '2027-05-14',
-        items: [
-          {
-            id: 'item-1',
-            proposal_id: 'p1',
-            position: 0,
-            start_time: '10:00',
-            end_time: '12:00',
-            end_date: '2027-05-15',
-          },
-        ],
-      },
-    ]);
+    repository.findDays.mockResolvedValue(savedDays);
 
-    await service.update('trip-1', 'item-1', { start_time: '11:00' }, 'user-1');
-    expect(repository.saveItem).toHaveBeenLastCalledWith(
-      expect.objectContaining({ end_date: '2027-05-15' }),
+    await service.update(
+      'trip-1',
+      'item-1',
+      { version: 2, start_time: '11:00' },
+      'user-1',
     );
-    await service.update('trip-1', 'item-1', { end_date: null }, 'user-1');
-    expect(repository.saveItem).toHaveBeenLastCalledWith(
+    expect(repository.updateItem).toHaveBeenLastCalledWith(
+      'item-1',
+      expect.objectContaining({ end_date: '2027-05-15', version: 3 }),
+    );
+    await service.update(
+      'trip-1',
+      'item-1',
+      { version: 2, end_date: null },
+      'user-1',
+    );
+    expect(repository.updateItem).toHaveBeenLastCalledWith(
+      'item-1',
       expect.objectContaining({ end_date: null }),
     );
+  });
+
+  it('rejects an edit that started from an old version', async () => {
+    trips.findOne.mockResolvedValue(trip('owner'));
+    participants.getMembership.mockResolvedValue(member(ROLE_OWNER, false));
+    repository.findDays.mockResolvedValue(savedDays);
+
+    await expect(
+      service.update(
+        'trip-1',
+        'item-1',
+        { version: 1, start_time: '11:00' },
+        'user-1',
+      ),
+    ).rejects.toThrow(ConflictException);
+    expect(repository.updateItem).not.toHaveBeenCalled();
   });
 });

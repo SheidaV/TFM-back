@@ -23,6 +23,7 @@ import { ItineraryRepository } from './itinerary.repository.js';
 
 interface ScheduledItem extends Slot {
   id: string;
+  version: number;
   day_id: string;
   proposal_id: string;
 }
@@ -51,32 +52,33 @@ export class ItineraryService {
     dto: CreateItineraryItemDto,
     userId: string,
   ): Promise<ItineraryDto> {
-    const trip = await this.getEditableTrip(tripId, userId);
+    await this.assertCanEdit(tripId, userId);
     const proposals = await this.proposalsService.findAll(tripId, userId);
-    const proposal = proposals.find((p) => p.id === dto.proposal_id);
-    if (!proposal) {
+    if (!proposals.some((p) => p.id === dto.proposal_id)) {
       throw new NotFoundException('Propuesta no encontrada');
     }
 
-    const scheduled = await this.scheduled(tripId);
-    if (scheduled.some((i) => i.proposal_id === dto.proposal_id)) {
-      throw new ConflictException('Esa propuesta ya está en el itinerario');
-    }
-    checkSlot(dto, trip, scheduled);
-
-    const day = await this.itineraryRepository.findOrCreateDay(
+    await this.itineraryRepository.withTripLock(
       tripId,
-      dto.date,
+      async (repository, trip) => {
+        const scheduled = await this.scheduled(repository, tripId);
+        if (scheduled.some((i) => i.proposal_id === dto.proposal_id)) {
+          throw new ConflictException('Esa propuesta ya está en el itinerario');
+        }
+        checkSlot(dto, trip, scheduled);
+
+        const day = await repository.findOrCreateDay(tripId, dto.date);
+        await repository.saveItem({
+          day_id: day.id,
+          proposal_id: dto.proposal_id,
+          start_time: dto.start_time,
+          end_time: dto.end_time,
+          end_date: this.endDate(dto),
+          position: 0,
+        });
+        await repository.reorder(day.id);
+      },
     );
-    await this.itineraryRepository.saveItem({
-      day_id: day.id,
-      proposal_id: dto.proposal_id,
-      start_time: dto.start_time,
-      end_time: dto.end_time,
-      end_date: this.endDate(dto),
-      position: 0,
-    });
-    await this.itineraryRepository.reorder(day.id);
     return this.get(tripId, userId);
   }
 
@@ -86,40 +88,44 @@ export class ItineraryService {
     dto: UpdateItineraryItemDto,
     userId: string,
   ): Promise<ItineraryDto> {
-    const trip = await this.getEditableTrip(tripId, userId);
-    const scheduled = await this.scheduled(tripId);
-    const item = scheduled.find((i) => i.id === itemId);
-    if (!item) {
-      throw new NotFoundException('Actividad no encontrada en el itinerario');
-    }
-
-    const slot: Slot = {
-      date: dto.date ?? item.date,
-      start_time: dto.start_time ?? item.start_time,
-      end_time: dto.end_time ?? item.end_time,
-      end_date: dto.end_date === undefined ? item.end_date : dto.end_date,
-    };
-    checkSlot(
-      slot,
-      trip,
-      scheduled.filter((i) => i.id !== itemId),
-    );
-
-    const day = await this.itineraryRepository.findOrCreateDay(
+    await this.assertCanEdit(tripId, userId);
+    await this.itineraryRepository.withTripLock(
       tripId,
-      slot.date,
+      async (repository, trip) => {
+        const scheduled = await this.scheduled(repository, tripId);
+        const item = this.findItem(scheduled, itemId);
+        if (item.version !== dto.version) {
+          throw new ConflictException(
+            'Otra persona ha cambiado esta actividad mientras la editabas',
+          );
+        }
+
+        const slot: Slot = {
+          date: dto.date ?? item.date,
+          start_time: dto.start_time ?? item.start_time,
+          end_time: dto.end_time ?? item.end_time,
+          end_date: dto.end_date === undefined ? item.end_date : dto.end_date,
+        };
+        checkSlot(
+          slot,
+          trip,
+          scheduled.filter((i) => i.id !== itemId),
+        );
+
+        const day = await repository.findOrCreateDay(tripId, slot.date);
+        await repository.updateItem(itemId, {
+          day_id: day.id,
+          start_time: slot.start_time,
+          end_time: slot.end_time,
+          end_date: this.endDate(slot),
+          version: item.version + 1,
+        });
+        await repository.reorder(day.id);
+        if (day.id !== item.day_id) {
+          await repository.reorder(item.day_id);
+        }
+      },
     );
-    await this.itineraryRepository.saveItem({
-      id: itemId,
-      day_id: day.id,
-      start_time: slot.start_time,
-      end_time: slot.end_time,
-      end_date: this.endDate(slot),
-    });
-    await this.itineraryRepository.reorder(day.id);
-    if (day.id !== item.day_id) {
-      await this.itineraryRepository.reorder(item.day_id);
-    }
     return this.get(tripId, userId);
   }
 
@@ -128,27 +134,33 @@ export class ItineraryService {
     itemId: string,
     userId: string,
   ): Promise<ItineraryDto> {
-    await this.getEditableTrip(tripId, userId);
-    const item = (await this.scheduled(tripId)).find((i) => i.id === itemId);
-    if (!item) {
-      throw new NotFoundException('Actividad no encontrada en el itinerario');
-    }
-    await this.itineraryRepository.deleteItem(itemId);
-    await this.itineraryRepository.reorder(item.day_id);
+    await this.assertCanEdit(tripId, userId);
+    await this.itineraryRepository.withTripLock(tripId, async (repository) => {
+      const item = this.findItem(
+        await this.scheduled(repository, tripId),
+        itemId,
+      );
+      await repository.deleteItem(itemId);
+      await repository.reorder(item.day_id);
+    });
     return this.get(tripId, userId);
   }
 
-  private async getEditableTrip(
-    tripId: string,
-    userId: string,
-  ): Promise<TripDto> {
-    const trip = await this.tripsService.findOne(tripId, userId);
+  private findItem(scheduled: ScheduledItem[], itemId: string): ScheduledItem {
+    const item = scheduled.find((i) => i.id === itemId);
+    if (!item) {
+      throw new NotFoundException('Actividad no encontrada en el itinerario');
+    }
+    return item;
+  }
+
+  private async assertCanEdit(tripId: string, userId: string): Promise<void> {
+    await this.tripsService.findOne(tripId, userId);
     if (!(await this.canEdit(tripId, userId))) {
       throw new ForbiddenException(
         'Solo el organizador y quien tenga permiso pueden editar el itinerario',
       );
     }
-    return trip;
   }
 
   // owner, or participant with can_edit_itinerary
@@ -160,11 +172,15 @@ export class ItineraryService {
     return membership.role.id === ROLE_OWNER || membership.can_edit_itinerary;
   }
 
-  private async scheduled(tripId: string): Promise<ScheduledItem[]> {
-    const days = await this.itineraryRepository.findDays(tripId);
+  private async scheduled(
+    repository: ItineraryRepository,
+    tripId: string,
+  ): Promise<ScheduledItem[]> {
+    const days = await repository.findDays(tripId);
     return days.flatMap((day) =>
       day.items.map((item) => ({
         id: item.id,
+        version: item.version,
         day_id: day.id,
         proposal_id: item.proposal_id,
         date: day.date,
@@ -205,6 +221,7 @@ export class ItineraryService {
         .filter((i) => byId.has(i.proposal_id))
         .map((i) => ({
           id: i.id,
+          version: i.version,
           start_time: i.start_time,
           end_time: i.end_time,
           end_date: i.end_date,

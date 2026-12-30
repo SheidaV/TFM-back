@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { Trip } from '../trips/entities/trip.entity.js';
 import { ItineraryDay } from './entities/itinerary-day.entity.js';
 import { ItineraryItem } from './entities/itinerary-item.entity.js';
 
@@ -12,6 +13,29 @@ export class ItineraryRepository {
     @InjectRepository(ItineraryItem)
     private readonly items: Repository<ItineraryItem>,
   ) {}
+
+  // one write at a time per trip, activities can last several days
+  withTripLock(
+    tripId: string,
+    work: (repository: ItineraryRepository, trip: Trip) => Promise<void>,
+  ): Promise<void> {
+    return this.days.manager.transaction(async (manager) => {
+      const trip = await manager.findOne(Trip, {
+        where: { id: tripId },
+        lock: { mode: 'for_no_key_update' },
+      });
+      if (!trip) {
+        throw new NotFoundException('Viaje no encontrado');
+      }
+      await work(
+        new ItineraryRepository(
+          manager.getRepository(ItineraryDay),
+          manager.getRepository(ItineraryItem),
+        ),
+        trip,
+      );
+    });
+  }
 
   findDays(tripId: string): Promise<ItineraryDay[]> {
     return this.days.find({
@@ -28,6 +52,10 @@ export class ItineraryRepository {
 
   saveItem(item: Partial<ItineraryItem>): Promise<ItineraryItem> {
     return this.items.save(this.items.create(item));
+  }
+
+  async updateItem(id: string, changes: Partial<ItineraryItem>): Promise<void> {
+    await this.items.update(id, changes);
   }
 
   async deleteItem(id: string): Promise<void> {
