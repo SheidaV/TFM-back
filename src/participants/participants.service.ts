@@ -139,9 +139,15 @@ export class ParticipantsService {
     await this.participantsRepository.remove(tripId, targetUserId);
   }
 
-  async count(tripId: string): Promise<number> {
+  async memberIds(tripId: string): Promise<string[]> {
     const participants = await this.participantsRepository.findByTrip(tripId);
-    return participants.filter((p) => p.status === 'accepted').length;
+    return participants
+      .filter((p) => p.status === 'accepted')
+      .map((p) => p.user_id);
+  }
+
+  async count(tripId: string): Promise<number> {
+    return (await this.memberIds(tripId)).length;
   }
 
   async pendingInvitations(userId: string): Promise<InvitationDto[]> {

@@ -5,6 +5,12 @@ export class GroupPreferencesDto {
   @ApiProperty({ nullable: true, type: PreferenceDto })
   mine!: PreferenceDto | null;
 
+  @ApiProperty({ description: 'Si «mine» son las de mi perfil' })
+  from_profile!: boolean;
+
+  @ApiProperty()
+  has_profile!: boolean;
+
   @ApiProperty()
   responses!: number;
 
