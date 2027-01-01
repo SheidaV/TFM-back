@@ -60,7 +60,7 @@ export class ProposalMapper {
       location_lon: dto.location_lon ?? null,
       // diet tags for restaurants
       diet_tags: type === 'restaurant' ? (dto.diet_tags ?? []) : [],
-      activity_tags: dto.activity_tags ?? [],
+      activity_tags: type === 'accommodation' ? [] : (dto.activity_tags ?? []),
     };
   }
 

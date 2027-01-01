@@ -23,6 +23,17 @@ describe('scoreProposal', () => {
     ).toBe(100);
   });
 
+  it('compares the price per night of an accommodation with the daily budget', () => {
+    const result = scoreProposal(
+      { ...proposal, type: 'accommodation', cost: 150 },
+      context,
+    );
+    expect(result.score).toBe(50);
+    expect(result.criteria.at(-1)?.explanation).toContain(
+      'por persona y noche',
+    );
+  });
+
   it('a restaurant without information for a restriction is never compatible, even with top votes', () => {
     const result = scoreProposal(
       {

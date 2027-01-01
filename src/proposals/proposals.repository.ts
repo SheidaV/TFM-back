@@ -46,6 +46,15 @@ export class ProposalsRepository {
     return (await this.findOne(proposal.trip_id, proposal.id))!;
   }
 
+  // queried by table name: the itinerary module depends on this one
+  async isScheduled(id: string): Promise<boolean> {
+    const rows: unknown[] = await this.repository.query(
+      'SELECT 1 FROM itinerary_items WHERE proposal_id = $1',
+      [id],
+    );
+    return rows.length > 0;
+  }
+
   async delete(id: string): Promise<void> {
     await this.repository.delete(id);
   }

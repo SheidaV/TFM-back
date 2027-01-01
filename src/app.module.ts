@@ -7,6 +7,7 @@ import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ItineraryModule } from './itinerary/itinerary.module.js';
 import { ParticipantsModule } from './participants/participants.module.js';
+import { PlacesModule } from './places/places.module.js';
 import { PreferencesModule } from './preferences/preferences.module.js';
 import { ProposalsModule } from './proposals/proposals.module.js';
 import { RecommendationsModule } from './recommendations/recommendations.module.js';
@@ -50,6 +51,7 @@ import { VotesModule } from './votes/votes.module.js';
     ItineraryModule,
     RecommendationsModule,
     AdminModule,
+    PlacesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -37,7 +37,7 @@ export class CreateProposalDto {
 
   @ApiPropertyOptional({
     example: 20,
-    description: 'Coste por persona en euros',
+    description: 'Coste por persona en euros (por noche en los alojamientos)',
   })
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })

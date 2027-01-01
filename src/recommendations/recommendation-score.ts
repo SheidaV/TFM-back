@@ -131,7 +131,7 @@ function budgetCriterion(p: ScoreInput, ctx: ScoreContext): Criterion {
   return criterion(
     'budget',
     value,
-    `${formatEuros(p.cost)} por persona; presupuesto diario ${formatEuros(daily)}`,
+    `${formatEuros(p.cost)} por persona${p.type === 'accommodation' ? ' y noche' : ''}; presupuesto diario ${formatEuros(daily)}`,
   );
 }
 

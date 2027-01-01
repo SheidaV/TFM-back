@@ -54,18 +54,29 @@ export class ItineraryService {
   ): Promise<ItineraryDto> {
     await this.assertCanEdit(tripId, userId);
     const proposals = await this.proposalsService.findAll(tripId, userId);
-    if (!proposals.some((p) => p.id === dto.proposal_id)) {
+    const proposal = proposals.find((p) => p.id === dto.proposal_id);
+    if (!proposal) {
       throw new NotFoundException('Propuesta no encontrada');
     }
 
     await this.itineraryRepository.withTripLock(
       tripId,
       async (repository, trip) => {
-        const scheduled = await this.scheduled(repository, tripId);
+        const scheduled = await this.scheduled(repository, tripId, proposals);
         if (scheduled.some((i) => i.proposal_id === dto.proposal_id)) {
           throw new ConflictException('Esa propuesta ya está en el itinerario');
         }
-        checkSlot(dto, trip, scheduled);
+        checkSlot(
+          {
+            date: dto.date,
+            start_time: dto.start_time,
+            end_time: dto.end_time,
+            end_date: dto.end_date,
+            accommodation: proposal.type === 'accommodation',
+          },
+          trip,
+          scheduled,
+        );
 
         const day = await repository.findOrCreateDay(tripId, dto.date);
         await repository.saveItem({
@@ -89,10 +100,11 @@ export class ItineraryService {
     userId: string,
   ): Promise<ItineraryDto> {
     await this.assertCanEdit(tripId, userId);
+    const proposals = await this.proposalsService.findAll(tripId, userId);
     await this.itineraryRepository.withTripLock(
       tripId,
       async (repository, trip) => {
-        const scheduled = await this.scheduled(repository, tripId);
+        const scheduled = await this.scheduled(repository, tripId, proposals);
         const item = this.findItem(scheduled, itemId);
         if (item.version !== dto.version) {
           throw new ConflictException(
@@ -105,6 +117,7 @@ export class ItineraryService {
           start_time: dto.start_time ?? item.start_time,
           end_time: dto.end_time ?? item.end_time,
           end_date: dto.end_date === undefined ? item.end_date : dto.end_date,
+          accommodation: item.accommodation,
         };
         checkSlot(
           slot,
@@ -175,7 +188,11 @@ export class ItineraryService {
   private async scheduled(
     repository: ItineraryRepository,
     tripId: string,
+    proposals: ProposalDto[] = [],
   ): Promise<ScheduledItem[]> {
+    const accommodations = new Set(
+      proposals.filter((p) => p.type === 'accommodation').map((p) => p.id),
+    );
     const days = await repository.findDays(tripId);
     return days.flatMap((day) =>
       day.items.map((item) => ({
@@ -187,6 +204,7 @@ export class ItineraryService {
         start_time: item.start_time,
         end_time: item.end_time,
         end_date: item.end_date,
+        accommodation: accommodations.has(item.proposal_id),
       })),
     );
   }

@@ -42,6 +42,7 @@ export class RecommendationsService {
           proposal_id: p.id,
           title: p.title,
           type: p.type,
+          location: p.location,
           location_lat: p.location_lat,
           location_lon: p.location_lon,
           score,

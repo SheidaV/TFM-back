@@ -28,6 +28,9 @@ export class RecommendationDto {
   @ApiProperty({ example: 'restaurant' })
   type!: string;
 
+  @ApiProperty({ nullable: true, type: String, example: 'Alhambra, Granada' })
+  location!: string | null;
+
   @ApiProperty({ nullable: true, type: Number, example: 37.176 })
   location_lat!: number | null;
 

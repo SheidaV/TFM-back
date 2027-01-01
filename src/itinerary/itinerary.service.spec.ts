@@ -119,6 +119,27 @@ describe('ItineraryService', () => {
     );
   });
 
+  it('an activity can share the day with an accommodation', async () => {
+    trips.findOne.mockResolvedValue(trip('owner'));
+    participants.getMembership.mockResolvedValue(member(ROLE_OWNER, false));
+    repository.findDays.mockResolvedValue(savedDays);
+    const add = () =>
+      service.add('trip-1', { proposal_id: 'p2', ...slot }, 'user-1');
+
+    proposals.findAll.mockResolvedValue([
+      { id: 'p1', type: 'activity' },
+      { id: 'p2', type: 'activity' },
+    ]);
+    await expect(add()).rejects.toThrow('Se solapa');
+
+    proposals.findAll.mockResolvedValue([
+      { id: 'p1', type: 'accommodation' },
+      { id: 'p2', type: 'activity' },
+    ]);
+    await add();
+    expect(repository.saveItem).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps the end date when editing other fields and clears it on request', async () => {
     trips.findOne.mockResolvedValue(trip('owner'));
     participants.getMembership.mockResolvedValue(member(ROLE_OWNER, false));

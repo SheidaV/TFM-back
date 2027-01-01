@@ -26,6 +26,36 @@ describe('checkSlot', () => {
     ).not.toThrow();
   });
 
+  describe('accommodations', () => {
+    const hotel = {
+      date: '2027-05-14',
+      start_time: '15:00',
+      end_date: '2027-05-16',
+      end_time: '11:00',
+      accommodation: true,
+    };
+
+    it('leave room for activities but not for another accommodation', () => {
+      const walk = { ...lunch, date: '2027-05-15' };
+      const hostel = { ...hotel, date: '2027-05-15' };
+      expect(() => checkSlot(walk, trip, [hotel])).not.toThrow();
+      expect(() => checkSlot(hotel, trip, [walk])).not.toThrow();
+      expect(() => checkSlot(hostel, trip, [hotel])).toThrow(
+        'otro alojamiento',
+      );
+    });
+
+    it('the next one can start the day the previous one ends', () => {
+      const next = { ...hotel, date: '2027-05-16', end_date: '2027-05-17' };
+      expect(() => checkSlot(next, trip, [hotel])).not.toThrow();
+    });
+
+    it('last at least one night', () => {
+      const day = { ...hotel, end_date: null, end_time: '20:00' };
+      expect(() => checkSlot(day, trip, [])).toThrow('al menos una noche');
+    });
+  });
+
   describe('activities of several days', () => {
     const hike = {
       date: '2027-05-14',

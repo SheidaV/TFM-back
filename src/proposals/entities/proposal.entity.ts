@@ -8,7 +8,11 @@ import {
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity.js';
 
-export const PROPOSAL_TYPES = ['activity', 'restaurant'] as const;
+export const PROPOSAL_TYPES = [
+  'activity',
+  'restaurant',
+  'accommodation',
+] as const;
 export type ProposalType = (typeof PROPOSAL_TYPES)[number];
 
 @Entity('proposals')

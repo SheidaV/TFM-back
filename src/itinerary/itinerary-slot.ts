@@ -5,12 +5,14 @@ export interface Slot {
   start_time: string;
   end_time: string;
   end_date?: string | null;
+  accommodation?: boolean;
 }
 
 const startOf = (slot: Slot) => `${slot.date}T${slot.start_time}`;
 const endOf = (slot: Slot) => `${slot.end_date ?? slot.date}T${slot.end_time}`;
 
-// CU10 checks: dates in the trip, end after start, no overlap
+// CU10 checks: dates in the trip, end after start, no overlap.
+// Accommodations only collide with each other
 export function checkSlot(
   slot: Slot,
   trip: { start_date: string; end_date: string },
@@ -37,12 +39,20 @@ export function checkSlot(
       'La hora de fin tiene que ser posterior a la de inicio',
     );
   }
+  if (slot.accommodation && lastDate === slot.date) {
+    throw new BadRequestException(
+      'Un alojamiento tiene que durar al menos una noche',
+    );
+  }
   const overlap = others.find(
-    (o) => startOf(slot) < endOf(o) && startOf(o) < endOf(slot),
+    (o) =>
+      !!o.accommodation === !!slot.accommodation &&
+      startOf(slot) < endOf(o) &&
+      startOf(o) < endOf(slot),
   );
   if (overlap) {
     throw new ConflictException(
-      `Se solapa con otra actividad (${describe(overlap)})`,
+      `Se solapa con ${overlap.accommodation ? 'otro alojamiento' : 'otra actividad'} (${describe(overlap)})`,
     );
   }
 }

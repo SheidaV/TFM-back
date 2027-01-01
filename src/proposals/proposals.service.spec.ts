@@ -36,6 +36,7 @@ describe('ProposalsService', () => {
     update: vi.fn(),
     delete: vi.fn(),
     votesByTrip: vi.fn(),
+    isScheduled: vi.fn(),
   };
   const participants = { getMembership: vi.fn(), count: vi.fn() };
   const preferences = { foodLists: vi.fn() };
@@ -53,6 +54,20 @@ describe('ProposalsService', () => {
     }).compile();
 
     service = module.get<ProposalsService>(ProposalsService);
+  });
+
+  it('a scheduled proposal cannot become an accommodation', async () => {
+    participants.getMembership.mockResolvedValue(
+      member('user-1', ROLE_PARTICIPANT),
+    );
+    repository.votesByTrip.mockResolvedValue([]);
+    repository.findOne.mockResolvedValue(proposal);
+    repository.isScheduled.mockResolvedValue(true);
+
+    await expect(
+      service.update('trip-1', 'prop-1', { type: 'accommodation' }, 'user-1'),
+    ).rejects.toThrow('Quita la propuesta del itinerario');
+    expect(repository.update).not.toHaveBeenCalled();
   });
 
   describe('incompatibleDiets', () => {

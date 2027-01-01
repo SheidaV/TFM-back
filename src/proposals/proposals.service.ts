@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -93,6 +94,15 @@ export class ProposalsService {
     if (proposal.created_by !== userId) {
       throw new ForbiddenException(
         'Solo quien creó la propuesta puede editarla',
+      );
+    }
+    // accommodations follow other overlap rules
+    const changesRules =
+      dto.type !== undefined &&
+      (dto.type === 'accommodation') !== (proposal.type === 'accommodation');
+    if (changesRules && (await this.proposalsRepository.isScheduled(id))) {
+      throw new ConflictException(
+        'Quita la propuesta del itinerario antes de cambiar su tipo',
       );
     }
     const updated = await this.proposalsRepository.update(
