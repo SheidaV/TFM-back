@@ -16,14 +16,14 @@ const proposal: ScoreInput = {
 const context: ScoreContext = { activityLists: [], dailyBudget: 100 };
 
 describe('scoreProposal', () => {
-  it('criteria without data are left out and their weight is shared', () => {
+  it('leaves out criteria without data', () => {
     expect(scoreProposal(proposal, context).score).toBeNull();
     expect(
       scoreProposal({ ...proposal, average: 5, votes_count: 3 }, context).score,
     ).toBe(100);
   });
 
-  it('compares the price per night of an accommodation with the daily budget', () => {
+  it('uses the price per night of an accommodation', () => {
     const result = scoreProposal(
       { ...proposal, type: 'accommodation', cost: 150 },
       context,
@@ -34,7 +34,7 @@ describe('scoreProposal', () => {
     );
   });
 
-  it('a restaurant without information for a restriction is never compatible, even with top votes', () => {
+  it('a restaurant that does not confirm a diet is not compatible', () => {
     const result = scoreProposal(
       {
         ...proposal,

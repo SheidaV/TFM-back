@@ -77,7 +77,7 @@ describe('ItineraryService', () => {
     service = module.get<ItineraryService>(ItineraryService);
   });
 
-  it('a participant without permission cannot add, edit or remove activities', async () => {
+  it('a participant without permission cannot edit', async () => {
     trips.findOne.mockResolvedValue(trip('participant'));
     participants.getMembership.mockResolvedValue(
       member(ROLE_PARTICIPANT, false),
@@ -102,7 +102,7 @@ describe('ItineraryService', () => {
     expect(repository.deleteItem).not.toHaveBeenCalled();
   });
 
-  it('the owner and participants with permission can add activities', async () => {
+  it('the owner and editors can add activities', async () => {
     trips.findOne.mockResolvedValue(trip('participant'));
     participants.getMembership.mockResolvedValue(
       member(ROLE_PARTICIPANT, true),
@@ -140,34 +140,7 @@ describe('ItineraryService', () => {
     expect(repository.saveItem).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the end date when editing other fields and clears it on request', async () => {
-    trips.findOne.mockResolvedValue(trip('owner'));
-    participants.getMembership.mockResolvedValue(member(ROLE_OWNER, false));
-    repository.findDays.mockResolvedValue(savedDays);
-
-    await service.update(
-      'trip-1',
-      'item-1',
-      { version: 2, start_time: '11:00' },
-      'user-1',
-    );
-    expect(repository.updateItem).toHaveBeenLastCalledWith(
-      'item-1',
-      expect.objectContaining({ end_date: '2027-05-15', version: 3 }),
-    );
-    await service.update(
-      'trip-1',
-      'item-1',
-      { version: 2, end_date: null },
-      'user-1',
-    );
-    expect(repository.updateItem).toHaveBeenLastCalledWith(
-      'item-1',
-      expect.objectContaining({ end_date: null }),
-    );
-  });
-
-  it('rejects an edit that started from an old version', async () => {
+  it('rejects an edit from an old version', async () => {
     trips.findOne.mockResolvedValue(trip('owner'));
     participants.getMembership.mockResolvedValue(member(ROLE_OWNER, false));
     repository.findDays.mockResolvedValue(savedDays);

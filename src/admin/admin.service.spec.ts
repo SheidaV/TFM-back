@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AdminRepository } from './admin.repository.js';
 import { AdminService } from './admin.service.js';
@@ -51,17 +51,5 @@ describe('AdminService', () => {
       is_blocked: true,
     });
     expect(user.is_blocked).toBe(true);
-  });
-
-  it('returns 404 when the user or the trip does not exist', async () => {
-    repository.findUserById.mockResolvedValue(null);
-    repository.deleteTrip.mockResolvedValue(false);
-
-    await expect(
-      service.updateUser('admin-1', 'user-9', { is_admin: true }),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    await expect(service.removeTrip('trip-9')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
   });
 });

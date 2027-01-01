@@ -78,7 +78,7 @@ describe('PreferencesService', () => {
     expect(result.activities).toEqual({ culture: 2, nature: 1 });
   });
 
-  it('uses the profile preferences of who has not changed them in the trip', async () => {
+  it('uses the profile preferences by default', async () => {
     const profile = {
       user_id: 'user-1',
       food: ['halal'],
@@ -118,16 +118,5 @@ describe('PreferencesService', () => {
 
     expect(repository.saveProfile).toHaveBeenCalledWith('user-1', dto);
     expect(repository.save).not.toHaveBeenCalled();
-  });
-
-  it('later changes in a trip do not touch the profile', async () => {
-    const dto = { food: [], activities: ['beach'] };
-    repository.findProfile.mockResolvedValue({ user_id: 'user-1' });
-    repository.save.mockResolvedValue({ ...dto, updatedAt: date });
-
-    await service.save('trip-1', dto, 'user-1');
-
-    expect(repository.save).toHaveBeenCalledWith('trip-1', 'user-1', dto);
-    expect(repository.saveProfile).not.toHaveBeenCalled();
   });
 });

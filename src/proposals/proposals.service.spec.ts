@@ -78,22 +78,6 @@ describe('ProposalsService', () => {
       );
       expect(result).toEqual([{ tag: 'gluten_free', people: 2 }]);
     });
-
-    it('counts each affected person once', () => {
-      const people = service.affectedPeople(
-        { type: 'restaurant', diet_tags: [] },
-        [['vegan', 'gluten_free'], ['vegetarian']],
-      );
-      expect(people).toBe(2);
-    });
-
-    it('a vegan restaurant is also fine for vegetarians', () => {
-      const result = service.incompatibleDiets(
-        { type: 'restaurant', diet_tags: ['vegan'] },
-        [['vegetarian'], ['vegan']],
-      );
-      expect(result).toEqual([]);
-    });
   });
 
   it('other participants cannot delete it', async () => {

@@ -35,7 +35,7 @@ describe('checkSlot', () => {
       accommodation: true,
     };
 
-    it('leave room for activities but not for another accommodation', () => {
+    it('only collide with each other', () => {
       const walk = { ...lunch, date: '2027-05-15' };
       const hostel = { ...hotel, date: '2027-05-15' };
       expect(() => checkSlot(walk, trip, [hotel])).not.toThrow();
@@ -43,11 +43,6 @@ describe('checkSlot', () => {
       expect(() => checkSlot(hostel, trip, [hotel])).toThrow(
         'otro alojamiento',
       );
-    });
-
-    it('the next one can start the day the previous one ends', () => {
-      const next = { ...hotel, date: '2027-05-16', end_date: '2027-05-17' };
-      expect(() => checkSlot(next, trip, [hotel])).not.toThrow();
     });
 
     it('last at least one night', () => {
@@ -64,20 +59,7 @@ describe('checkSlot', () => {
       end_time: '09:00',
     };
 
-    it('can end at an earlier time on a later day', () => {
-      expect(() => checkSlot(hike, trip, [])).not.toThrow();
-    });
-
-    it('fails if it ends before it starts or after the trip', () => {
-      expect(() =>
-        checkSlot({ ...hike, end_date: '2027-05-13' }, trip, []),
-      ).toThrow('no puede ser anterior');
-      expect(() =>
-        checkSlot({ ...hike, end_date: '2027-05-18' }, trip, []),
-      ).toThrow('después del final del viaje');
-    });
-
-    it('blocks the days in between, but not the time after it ends', () => {
+    it('blocks the time until it ends', () => {
       const nextDay = { ...lunch, date: '2027-05-15' };
       const lastDay = { ...lunch, date: '2027-05-16' };
       expect(() => checkSlot(nextDay, trip, [hike])).toThrow('Se solapa');

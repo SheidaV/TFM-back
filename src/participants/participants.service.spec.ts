@@ -66,7 +66,7 @@ describe('ParticipantsService', () => {
     expect(usersService.searchByAlias).not.toHaveBeenCalled();
   });
 
-  it('candidates only show the alias and their status in the trip', async () => {
+  it('candidates only show alias and status', async () => {
     repository.findOne.mockResolvedValue(owner);
     usersService.searchByAlias.mockResolvedValue([
       user,
@@ -94,7 +94,7 @@ describe('ParticipantsService', () => {
     expect(repository.remove).not.toHaveBeenCalled();
   });
 
-  it('someone with a pending invitation cannot open the trip yet', async () => {
+  it('a pending invitation does not open the trip', async () => {
     repository.findOne.mockResolvedValue({ ...member, status: 'pending' });
     await expect(service.getMembership('trip-1', 'user-2')).rejects.toThrow(
       NotFoundException,
